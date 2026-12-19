@@ -1,7 +1,8 @@
-import {useState,useEffect} from 'react'
-import {ArrowRight} from 'lucide-react'
+import {useState,useEffect,type CSSProperties} from 'react'
+import {ArrowRight,Check} from 'lucide-react'
 import {places} from '../shared/places.js'
 import {quote} from '../shared/fares.js'
+import {waitingSeconds,clockTime} from '../shared/waiting.js'
 import type {Act,Departure,Ride} from './types'
 import {Back,go,type Pair} from './ui'
 import RouteMap from './RouteMap'
@@ -53,19 +54,25 @@ export function Autos({from,to,listings,seats,setSeats,act,busy,offset,other}:Ac
         <span><b>{available.length}</b> auto{available.length===1?'':'s'} available</span>
         <span><b>{vacantSeats}</b> vacant seat{vacantSeats===1?'':'s'}</span>
       </div>
-      {available.map((d,i)=>{
-        const vacant=vacantOf(d)
-        const fits=eligible(d)
-        const eta=Math.max(1,Math.ceil((d.leavesAt-now)/60000))
-        const reason=!fits?`Only ${vacant} vacant`:`${eta} min`
-        return <button className="auto-card" key={d.id} disabled={!fits} aria-pressed={selected?.id===d.id} onClick={()=>select(d.id)}>
-          <b>{i===0?'Soonest':i===1?'Next':'Later'}</b>
-          <small>{d.plate} · {d.filled} of {d.capacity} filled · {reason}</small>
-          <Dots d={d}/><strong>₹{total(d)}</strong>
-          {seats>1&&<small className="auto-unit">₹{perSeat(d)} per seat × {seats}</small>}
-          <img src="/auto.svg" alt=""/>
-        </button>
-      })}
+      <div className="auto-list">
+        {available.map((d,i)=>{
+          const vacant=vacantOf(d)
+          const fits=eligible(d)
+          const eta=Math.max(1,Math.ceil((d.leavesAt-now)/60000))
+          const reason=!fits?`Only ${vacant} vacant`:`${eta} min`
+          return <button className="auto-card" key={d.id} style={{'--i':i} as CSSProperties}
+            disabled={!fits} aria-pressed={selected?.id===d.id} onClick={()=>select(d.id)}>
+            <span className="auto-copy">
+              <b>{i===0?'Soonest':i===1?'Next':'Express'}</b>
+              <small>{d.plate} · {d.filled} of {d.capacity} filled · {reason}</small>
+              <Dots d={d}/>
+              <strong className="auto-price" key={total(d)}>₹{total(d)}</strong>
+              {seats>1&&<small className="auto-unit">₹{perSeat(d)} per seat × {seats}</small>}
+            </span>
+            <img src="/auto.svg" alt=""/>
+          </button>
+        })}
+      </div>
       {!available.length&&<div className="auto-empty" role="status"><strong>No autos available right now</strong><small>All posted autos have left or filled up. Request an on-demand auto instead.</small></div>}
       <small className="cash">More vacant seats, lower fare · fare locks at booking · pay in cash</small>
       <button className="ride-again" onClick={other}>On-demand or private auto <ArrowRight size={17}/></button>
@@ -119,34 +126,63 @@ export function Boarding({departure:d,ride,act,busy,offset}:Actions&{departure:D
   const [map,show]=useState(false)
   const [cancel,setCancel]=useState(false)
   const [feedback,setFeedback]=useState('')
-  const full=d.filled===d.capacity
-  const due=d.leavesAt<=now
+  const [toast,setToast]=useState(()=>{
+    const key='autoshare:booked:'+ride.id
+    if(sessionStorage.getItem(key))return false
+    sessionStorage.setItem(key,'1')
+    return true
+  })
+  useEffect(()=>{
+    if(!toast)return
+    const timer=window.setTimeout(()=>setToast(false),3400)
+    return ()=>window.clearTimeout(timer)
+  },[toast])
+  const full=d.filled>=d.capacity
+  const seconds=waitingSeconds(ride.acceptedAt,d.leavesAt,now)
+  const clock=clockTime(seconds)
+  const due=seconds<=0
+  const leaving=full||due
+  const seatLabel='seat'+(ride.seats>1?'s':'')
   const gps=ride.driver?.location
+  const plate=ride.driver?.plate||d.plate
+  const driverName=ride.driver?.name||'Driver'
   const share=async()=>{
-    const arrival=new Date(d.leavesAt+ride.minutes*60000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})
-    const text='My AutoShare ride from '+d.from.name+' to '+d.to.name+' is waiting at '+d.stand+'. Auto '+d.plate+'. '+(due?'Waiting for departure.':'Estimated arrival '+arrival+' IST.')
+    const arrival=new Date(now+ride.minutes*60000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})
+    const text='My AutoShare ride from '+d.from.name+' to '+d.to.name+' is '+(leaving?'leaving':'filling up')+' at '+d.stand+'. Auto '+plate+'. '+(leaving?'Leaves now.':'Leaves in '+clock+'.')+' Estimated arrival '+arrival+' IST.'
     try{
       if(navigator.share)await navigator.share({text})
       else{await navigator.clipboard.writeText(text);setFeedback('Trip details copied')}
     }catch(e){if((e as Error).name!=='AbortError')setFeedback(text)}
   }
-  return <main className="boarding">
+  return <main className={'boarding waiting'+(leaving?' leaving':'')}>
     <section className="lime-panel">
+      {toast&&<div className="wait-toast" role="status"><span>Seat booked · ₹{ride.fare}</span><i aria-hidden="true"><Check size={17} strokeWidth={3.2}/></i></div>}
       <Back onClick={()=>go('home')}/>
-      <aside><small>{due?'Scheduled':'Leaves in'}</small><b>{due?'Due':remaining(d,now)}</b><small>{full?'Auto full':due?'Seats closed':'Seats filling'}</small></aside>
-      <h1 className="display">{due?'Waiting for departure.':full?'Your auto is full.':'Your auto is filling up.'}</h1>
-      <span>{d.filled} of {d.capacity} seats filled</span>
-      <img src="/auto.svg" alt="Auto rickshaw"/>
+      <aside className="wait-timer" role="timer" aria-live="off" aria-label={leaving?`Auto leaving now. ${clock} remaining.`:`Leaves in ${clock}. Seats filling.`}>
+        <small aria-hidden="true">{due?'Due':'Leaves in'}</small>
+        <b key={clock} aria-hidden="true">{clock}</b>
+        <small aria-hidden="true">{leaving?'Driver notified':'Seats filling'}</small>
+      </aside>
+      <h1 className="display" key={leaving?'leaving':'filling'}>{leaving?'Auto leaving now.':'Your auto is filling up.'}</h1>
+      <div className="wait-chip" key={`${leaving}-${d.filled}`}>{d.filled} of {d.capacity} seats filled</div>
+      <div className="wait-hero"><img src="/auto.svg" alt="Auto rickshaw"/></div>
     </section>
-    <section className="boarding-details">
-      <small>Meet at {d.from.name}</small>
-      <a href={'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+d.from.lat+','+d.from.lng} target="_blank" rel="noreferrer">{d.stand} ↗</a>
-      <small>{ride.seats} seat{ride.seats>1?'s':''} to {d.to.name} · ₹{ride.fare} cash</small>
-      <div className="plate"><div><small>{d.plate}</small>{ride.driver?.name} · Auto</div><button onClick={()=>show(!map)}>{map?'Hide map':gps?'Live track':'View route'}</button></div>
-      {map&&<><div className="stage-map"><RouteMap expand from={d.from} to={d.to} location={gps}/></div><small>{gps?'Driver location shared':'Waiting for the driver to share location.'}</small></>}
-      {cancel?<div className="cancel-confirm"><p>Release your seats?</p><button onClick={()=>setCancel(false)}>Keep ride</button><button disabled={busy} onClick={async()=>{if(await act('cancel',{id:ride.id}))go('home')}}>Yes, cancel</button></div>:
-      <div className="boarding-actions"><button onClick={()=>setCancel(true)}>Cancel seat{ride.seats>1?'s':''}</button><button onClick={share}>Share arrival →</button></div>}
-      {feedback&&<small role="status">{feedback}</small>}
+    <section className="boarding-details wait-sheet">
+      <small className="wait-kicker">Walk to the stand</small>
+      <a className="wait-stand" href={'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+d.from.lat+','+d.from.lng} target="_blank" rel="noreferrer" title="Open walking directions">{d.stand} <span aria-hidden="true">↗</span></a>
+      <small className="wait-trip">{ride.seats} {seatLabel} to {d.to.name} · ₹{ride.fare} cash</small>
+      <small className="wait-rule">{full?'All seats are booked. The auto is leaving now.':due?'The waiting timer ended. The driver has been notified.':'Auto leaves when full or the 2-min timer ends'}</small>
+      <div className="plate wait-car">
+        <div><small>{plate}</small><strong>{driverName} · Auto</strong></div>
+        <button onClick={()=>show(!map)} aria-expanded={map}>{map?'Hide map':'Live Track'}</button>
+      </div>
+      {map&&<div className="wait-map"><div className="stage-map"><RouteMap expand from={d.from} to={d.to} location={gps}/></div><small>{gps?'Driver location shared':'Waiting for the driver to share location.'}</small></div>}
+      {feedback&&<small className="wait-feedback" role="status">{feedback}</small>}
+      {cancel?<div className="cancel-confirm"><p>Release your {seatLabel}?</p>
+        <button onClick={()=>setCancel(false)}>Keep {seatLabel}</button>
+        <button disabled={busy} onClick={async()=>{if(await act('cancel',{id:ride.id}))go('home')}}>Yes, cancel</button>
+      </div>:
+      <div className="boarding-actions"><button onClick={()=>setCancel(true)}>Cancel {seatLabel}</button><button onClick={share}>Share arrival →</button></div>}
     </section>
   </main>
 }

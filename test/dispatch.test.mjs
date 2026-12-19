@@ -63,6 +63,19 @@ test('all meeting points use directional route distances and consistent per-seat
   }
 })
 
+test('waiting screen counts down a two-minute window capped by the departure time', async () => {
+  const { WAIT_MS, waitingSeconds, clockTime } = await import('../shared/waiting.js')
+  const booked = 1_000_000
+  assert.equal(WAIT_MS, 120_000)
+  assert.equal(waitingSeconds(booked, booked + 900_000, booked), 120)
+  assert.equal(clockTime(waitingSeconds(booked, booked + 900_000, booked)), '2:00')
+  assert.equal(clockTime(waitingSeconds(booked, booked + 900_000, booked + 61_000)), '0:59')
+  assert.equal(clockTime(waitingSeconds(booked, booked + 900_000, booked + 121_000)), '0:00')
+  assert.equal(waitingSeconds(booked, booked + 30_000, booked), 30)
+  assert.equal(waitingSeconds(undefined, booked, booked - 120_000), 120)
+  assert.equal(waitingSeconds(undefined, booked, booked), 0)
+})
+
 test('pool accepts matching stops up to three seats, then starts and completes together', async t => {
   const { act } = await setup(t)
   await act('a', { action: 'profile', name: 'Asha Patil' })

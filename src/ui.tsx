@@ -1,20 +1,20 @@
-import {ArrowLeft, ArrowRight, House, Clock3, Settings, Star} from 'lucide-react'
-import {auth} from './Auth'
-import {AutoIcon} from './Icons'
+import {ArrowLeft, ArrowRight, House, Clock3, LogOut, Settings, Star} from 'lucide-react'
+import {auth,logout} from './Auth'
 import type {Place,State} from './types'
 import RouteMap from './RouteMap'
 
 export const go=(page:string)=>{window.location.hash=page}
 export type Pair={from:Place;to:Place}
 
+// The header belongs to one role at a time: riders never get a route into the
+// driver panel and drivers only get the driver panel plus sign out.
 export function Header({driver,name}:{driver:boolean;name:string}){
   return <header className={'masthead'+(driver?' driving':'')}>
-    <button className="brand" onClick={()=>go('home')} aria-label="AutoShare home"><img src="/icon.svg" alt=""/>AutoShare</button>
-    <div className="modes">
-      <button aria-pressed={!driver} onClick={()=>go('home')}>Rider</button>
-      <button aria-pressed={driver} onClick={()=>go('driver')}>Driver</button>
-    </div>
-    {!driver && <Avatar name={name}/>}
+    <button className="brand" onClick={()=>go(driver?'driver':'home')} aria-label={driver?'AutoShare driver panel':'AutoShare home'}><img src="/icon.svg" alt=""/>AutoShare</button>
+    <span className={'role-chip'+(driver?' driver':'')}>{driver?'Driver':'Rider'}</span>
+    {driver
+      ? <button className="head-out" onClick={logout} aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>
+      : <Avatar name={name}/>}
   </header>
 }
 export function Avatar({name}:{name:string}){
@@ -25,10 +25,9 @@ export function Avatar({name}:{name:string}){
 export function Back({onClick}:{onClick:()=>void}){
   return <button aria-label="Back" type="button" className="back" onClick={onClick}><ArrowLeft size={24}/></button>
 }
-export function Navigation({current,active}:{current:string;active:boolean}){
+export function Navigation({current}:{current:string;active:boolean}){
   const sections=[
     ['home','Home',<House fill="currentColor"/>],
-    ['driver','Driver mode',<AutoIcon size={29}/>],
     ['history','Ride history',<Clock3 fill="currentColor" className="clock"/>],
     ['settings','Settings',<Settings fill="currentColor" className="gear"/>]
   ] as const

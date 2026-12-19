@@ -14,7 +14,7 @@ import Driver from './Driver'
 import {PickRoute,ChooseRide} from './Booking'
 import {Trip,Receipt} from './Trip'
 import Account from './Account'
-import {AuthGate,logout,userKey} from './Auth'
+import {AuthGate,currentRole,logout,userKey} from './Auth'
 import './live.css'
 import './mobile.css'
 
@@ -22,7 +22,11 @@ const pageFromHash=()=>window.location.hash.slice(1)||'home'
 const place=(key:string,base:Place)=>places.find(p=>p.id===localStorage.getItem(userKey(key)))||base
 function App(){
   const [page,setPage]=useState(pageFromHash)
-  const {state,act,busy,offline,notice,notify,refresh}=useDispatch(page==='choose'||page==='route')
+  const role=currentRole()
+  // Riders can never render the driver panel (and vice versa), even via a
+  // pasted #hash URL or the browser back button.
+  const gated=role==='driver'?'driver':page==='driver'?'home':page
+  const {state,act,busy,offline,notice,notify,refresh}=useDispatch(gated==='choose'||gated==='route')
   const [from,setFrom]=useState(()=>place('pickup',places[0]))
   const [to,setTo]=useState<Place>()
   const [selected,setSelected]=useState<string>()
@@ -31,13 +35,17 @@ function App(){
     window.addEventListener('hashchange',navigate)
     return ()=>window.removeEventListener('hashchange',navigate)
   },[])
+  useEffect(()=>{
+    const target=role==='driver'?'driver':page==='driver'?'home':page
+    if(pageFromHash()!==target) window.history.replaceState(null,'','#'+target)
+  },[page,role])
   const current=state?.ride
   const latest=state?.history[0]
   const completed=latest?.status==='completed'?latest:undefined
   const unseen=completed&&completed.id!==localStorage.getItem(userKey('last-receipt'))
   const receipt=state?.history.find(r=>r.id===selected)
-  const activePage=page==='driver'?'driver':!current && unseen && ['ride','home','choose'].includes(page)?'receipt':
-    current && ['route','choose'].includes(page)?'ride':page
+  const activePage=gated==='driver'?'driver':!current && unseen && ['ride','home','choose'].includes(gated)?'receipt':
+    current && ['route','choose'].includes(gated)?'ride':gated
   const leave=()=>{
     if(completed) localStorage.setItem(userKey('last-receipt'),completed.id)
     go('home')

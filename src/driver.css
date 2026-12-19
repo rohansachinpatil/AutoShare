@@ -202,6 +202,15 @@
 }
 .drv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .drv-location[aria-pressed="true"] { background: var(--ink); color: var(--lime); }
+@media (prefers-reduced-motion: no-preference) {
+  .drv-visual { animation: drv-in .48s cubic-bezier(.2,.8,.2,1) both; }
+  .drv-request, .drv-form, .drv-requests { animation: drv-in .42s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes drv-in { from { opacity: 0; translate: 0 14px; } }
+  .drv-hero img { animation: drv-bob 4s ease-in-out infinite; }
+  @keyframes drv-bob { 50% { translate: 0 -5px; } }
+  .drv-waiting > span { animation: drv-pulse 1.8s ease-in-out infinite; }
+  @keyframes drv-pulse { 50% { box-shadow: 0 0 0 9px #1110; } }
+}
 @media (min-width: 900px) {
   .drv-page {
     grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);

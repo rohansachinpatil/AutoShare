@@ -172,6 +172,14 @@
  .account-page{max-width:760px;min-height:calc(100svh - var(--header-h));margin:0 auto;padding:clamp(10px,2vh,24px) 10px}
  .history-list{gap:9px}
 }
+@media(prefers-reduced-motion:no-preference){
+ .picker[open]{animation:sheet-up .32s cubic-bezier(.2,.85,.25,1)}
+ .picker[open]::backdrop{animation:backdrop-in .24s ease}
+ @keyframes sheet-up{from{opacity:0;translate:0 44px}}
+ @keyframes backdrop-in{from{opacity:0}}
+ .quick button,.vehicle,.history-card,.drv-action,.primary{transition:background .2s ease,color .2s ease,transform .2s ease,filter .2s ease,box-shadow .25s ease}
+ .vehicle[aria-pressed=true]{box-shadow:0 16px 34px #00000022}
+}
 @media(max-height:740px) and (max-width:899px){
  .stage-map{height:clamp(160px,32svh,230px)}
  .sheet{gap:6px}
