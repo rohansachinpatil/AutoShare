@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { dispatch, DispatchError } from '../server/dispatch.mjs'
+import { tokenVerifier } from '../server/firebase.mjs'
 import { getStore } from '../server/store.mjs'
 
 const limit = 8192
@@ -39,10 +40,7 @@ async function googleIdentity(header) {
     throw new DispatchError('Sign-in is unavailable.',503)
   const token=/^Bearer (\S+)$/i.exec(header)?.[1]
   if(!token || token.length>8192) throw new DispatchError('Sign in again.',401)
-  const {initializeApp,getApps}=await import('firebase-admin/app')
-  const {getAuth}=await import('firebase-admin/auth')
-  const app=getApps()[0] || initializeApp({projectId})
-  const claims=await getAuth(app).verifyIdToken(token).catch(()=>null)
+  const claims=await tokenVerifier(projectId)(token)
   if(!claims?.email_verified || claims.firebase?.sign_in_provider!=='google.com')
     throw new DispatchError('Sign in again with Google.',401)
   const drivers=JSON.parse(process.env.APPROVED_DRIVERS || '{}')

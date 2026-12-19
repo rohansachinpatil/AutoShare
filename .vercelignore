@@ -1,0 +1,7 @@
+.env*
+.data
+.vercel
+node_modules
+dist
+test
+*.log

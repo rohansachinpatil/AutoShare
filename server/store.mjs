@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import postgres from 'postgres'
 
 const schema = [
   'CREATE TABLE IF NOT EXISTS autoshare_places (account TEXT PRIMARY KEY, home TEXT, office TEXT)',
@@ -37,8 +38,7 @@ const schema = [
 
 // Keep SQL portable. All values use bound parameters, including IDs and coordinates.
 async function postgresStore(url) {
-  const { default: postgres } = await import('postgres')
-  const pool = postgres(url, { prepare: false, max: 4, idle_timeout: 15, connect_timeout: 8 })
+  const pool = postgres(url, { prepare: false, max: 4, idle_timeout: 15, connect_timeout: 8, onnotice() {} })
   const transaction = (write, run) =>
     pool.begin(write ? 'read write' : 'isolation level repeatable read read only', async tx => {
       // A dispatch changes multiple bookings atomically. Serialize dispatch writers
@@ -92,9 +92,11 @@ export function openStore({ url, filename = ':memory:' } = {}) {
 
 let pending
 export function getStore() {
-  if (process.env.VERCEL && !process.env.DATABASE_URL) throw new Error('PostgreSQL required')
+  // Prefer the pooled connection string for serverless runtimes.
+  const url = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL
+  if (process.env.VERCEL && !url) throw new Error('PostgreSQL required')
   pending ??= openStore({
-    url: process.env.DATABASE_URL,
+    url,
     filename: process.env.VERCEL ? ':memory:' : join(process.cwd(), '.data', 'autoshare.sqlite'),
   }).catch(error => {
     pending = undefined
