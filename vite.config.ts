@@ -13,7 +13,7 @@ async function dispatchMiddleware(server: ViteDevServer | PreviewServer) {
 }
 
 export default defineConfig(({mode}) => {
-  Object.assign(process.env,loadEnv(mode,process.cwd(),['DATABASE_URL','VITE_FIREBASE_','APPROVED_DRIVERS']))
+  Object.assign(process.env,loadEnv(mode,process.cwd(),['DATABASE_URL','VITE_FIREBASE_']))
   return {
     plugins:[react(), {
       name:'autoshare-local-api',

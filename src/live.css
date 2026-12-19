@@ -4,30 +4,72 @@
 .welcome .brand img{filter:grayscale(1) contrast(3)}
 .welcome h1{font-size:clamp(48px,14vw,76px);margin:36px 0 20px;line-height:.96}
 .welcome section>img,.lime-panel>img{width:65%;align-self:center;max-height:31svh;object-fit:contain;margin:auto}
-.welcome aside{display:grid;gap:16px;padding:40px 24px}
-.welcome h2{font-size:54px}
-.welcome p{color:var(--muted)}
+.welcome aside{display:grid;gap:14px;padding:34px 24px 40px;align-content:center}
+.welcome h2{font-size:clamp(44px,13vw,58px)}
+.welcome p{color:var(--muted);max-width:36ch}
 .google{display:flex;align-items:center;justify-content:center;gap:12px;background:white;color:#1f1f1f;min-height:54px;border-radius:60px;border:1px solid #747775;font-weight:540;letter-spacing:0}
+.role-options{display:grid;gap:9px}
+.role-option{display:flex;align-items:center;gap:13px;width:100%;min-height:78px;padding:12px 14px;border-radius:32px;background:var(--soft);color:var(--ink);text-align:left;transition:transform .18s,filter .18s,background .18s}
+.role-option.driver{background:var(--ink);color:white}
+.role-option:disabled{opacity:.72}
+.role-icon{display:grid;place-items:center;flex:none;width:50px;height:50px;border-radius:50%;background:white;color:var(--ink)}
+.role-option.driver .role-icon{background:var(--lime)}
+.role-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.role-copy strong{font-size:18px;font-weight:620;letter-spacing:-.045em;line-height:1.1}
+.role-copy small{font-size:12.5px;letter-spacing:-.025em}
+.role-option.driver .role-copy small{color:#b9b9b9}
+.role-go{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--lime);color:var(--ink)}
+.role-option.rider .role-go{background:var(--soft)}
+.role-spin{width:18px;height:18px;border-radius:50%;border:2px solid #0003;border-top-color:var(--ink);animation:role-spin .8s linear infinite}
+@keyframes role-spin{to{transform:rotate(360deg)}}
+.role-note{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-align:center;font-size:12px;line-height:1.35}
+.role-note svg{flex:none}
+.welcome-error{padding:12px 16px;border-radius:22px;background:#fff1f0;color:#9b2419!important;font-size:13.5px;text-align:center}
+@media(max-width:365px){
+ .role-option{min-height:72px;padding:10px 12px;gap:10px}
+ .role-icon{width:44px;height:44px}
+ .role-copy strong{font-size:16.5px}
+ .role-go{width:38px;height:38px}
+}
 .posting select,.timetable select{border:0;background:var(--soft);font-size:16px}
 .timetable select{margin-left:auto;border-radius:40px;padding:12px}
+.timetable .section-heading{gap:12px}
 .timetable .section-heading h1{font-size:clamp(30px,8vw,50px);font-weight:530;letter-spacing:-.05em;line-height:.94}
 .timetable .back{width:50px}
 .timetable .sheet{min-height:98svh;padding-block:18px;gap:10px}
 .timetable .route-info,.choose .route-info{white-space:normal;font-size:13px;min-height:42px;height:auto;padding:9px 15px}
 .timetable .route-info{font-size:12px}
-.auto-card{position:relative;display:grid;justify-items:start;background:#f3f3f3;border-radius:34px;text-align:left;padding:18px 20px;gap:5px;min-height:132px;flex-shrink:0}
-.auto-card[aria-pressed=true]{background:black;color:white}
-.auto-card b{font-size:19px}
-.auto-card small{font-size:12px;max-width:77%}
-.auto-card[aria-pressed=true] small,.plate small{color:#ccc}
-.auto-card strong{font-size:29px;letter-spacing:-.055em}
+.route-info.route-change{width:100%;border:0;font-family:inherit;color:var(--ink);cursor:pointer}
+.route-info.scheduled-link{color:#263300;background:var(--lime)}
+.route-availability{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.route-availability>span{display:inline-flex;align-items:baseline;gap:5px;background:var(--soft);border-radius:50px;padding:8px 13px;font-size:12px;font-weight:520;letter-spacing:-.025em;color:var(--muted)}
+.route-availability b{font-size:14px;font-weight:720;color:var(--ink);letter-spacing:-.04em}
+.route-availability>span:last-child b{color:#263300}
+.route-availability>span:last-child{background:#efffd0}
+.route-availability.unserved>span{background:var(--soft);color:var(--muted);font-weight:500}
+.auto-summary{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.auto-summary>span{display:inline-flex;align-items:baseline;gap:5px;background:var(--soft);border-radius:50px;padding:7px 13px;font-size:12px;font-weight:520;letter-spacing:-.025em;color:var(--muted)}
+.auto-summary b{font-size:14px;font-weight:720;color:var(--ink);letter-spacing:-.04em}
+.auto-summary>span:last-child{background:#efffd0}
+.auto-summary>span:last-child b{color:#263300}
+.auto-card{position:relative;display:grid;justify-items:start;background:#f3f3f3;border-radius:30px;text-align:left;padding:18px 20px;gap:4px;min-height:134px;flex-shrink:0}
+.auto-card[aria-pressed=true]{background:#050505;color:white}
+.auto-card:disabled{opacity:.58}
+.auto-card b{font-size:19px;font-weight:650;letter-spacing:-.045em}
+.auto-card small{font-size:11.5px;max-width:77%;line-height:1.3}
+.auto-card[aria-pressed=true] small,.plate small{color:#bdbdbd}
+.auto-card strong{font-size:28px;letter-spacing:-.06em;line-height:1.05;font-weight:750}
 .auto-card[aria-pressed=true] strong{color:var(--lime)}
-.auto-card img{width:24%;position:absolute;right:5%;top:50%;translate:0 -40%}
-.dots{display:flex;gap:5px}
-.dots i{width:18px;height:18px;border-radius:50%;background:#d2d2d2}
+.auto-card .auto-unit{font-size:11px;margin-top:-1px}
+.auto-card img{width:27%;height:56%;object-fit:contain;object-position:right center;position:absolute;right:4%;top:50%;translate:0 -50%}
+.dots{display:flex;gap:5px;margin:2px 0 3px}
+.dots i{width:17px;height:17px;border-radius:50%;background:#d2d2d2}
 .dots .taken{background:#080808}
-[aria-pressed=true] .dots i{background:#444}
+[aria-pressed=true] .dots i{background:#3d3d3d}
 [aria-pressed=true] .dots .taken{background:var(--lime)}
+.auto-empty{display:grid;gap:5px;justify-items:center;text-align:center;background:var(--soft);border-radius:30px;padding:26px 22px}
+.auto-empty strong{font-size:18px;font-weight:600;letter-spacing:-.04em}
+.auto-empty small{font-size:12.5px;max-width:32ch}
 .reserve{position:sticky;bottom:0;background:white;margin-top:auto;padding-block:7px;text-align:center}
 .reserve .primary{width:100%;margin-top:8px;min-height:58px}
 .boarding{background:var(--lime);margin-inline:calc(-1 * var(--pad))}

@@ -90,6 +90,8 @@ test('rejects tokens with invalid claims', async () => {
   assert.equal(await verifier(token({ auth_time: issued + 300 })), null)
   assert.equal(await verifier(token({ sub: '' })), null)
   assert.equal(await verifier(token({ sub: 'x'.repeat(129) })), null)
+  assert.equal(await verifier(token({ sub: 'uid-123', user_id: 'another-uid' })), null)
+  assert.ok(await verifier(token({ sub: 'uid-123', user_id: 'uid-123' })))
   assert.equal(await verifier(token({ aud: ['other', projectId] })) !== null, true)
 })
 

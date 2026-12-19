@@ -25,31 +25,53 @@ function Dots({d}:{d:Departure}){
 export function Autos({from,to,listings,seats,setSeats,act,busy,offset,other}:Actions&Pair&{
   listings:Departure[];seats:number;setSeats:(n:number)=>void;other:()=>void
 }){
-  const [id,select]=useState(listings[0].id)
+  const [id,select]=useState(listings[0]?.id)
   const now=useClock(offset)
-  const eligible=(d:Departure)=>d.leavesAt>now && d.capacity-d.filled>=seats
-  const selected=listings.find(d=>d.id===id && eligible(d))
+  const vacantOf=(d:Departure)=>Math.max(0,d.capacity-d.filled)
+  const available=listings
+    .filter(d=>d.leavesAt>now&&vacantOf(d)>0)
+    .toSorted((a,b)=>a.leavesAt-b.leavesAt)
+  const eligible=(d:Departure)=>d.leavesAt>now&&vacantOf(d)>=seats
+  const selected=available.find(d=>d.id===id&&eligible(d))??available.find(eligible)
   const {km}=quote(from,to,'shared',seats)
+  const perSeat=(d:Departure)=>quote(from,to,'shared',1,d.filled).fare
   const total=(d:Departure)=>quote(from,to,'shared',seats,d.filled).fare
+  const vacantSeats=available.reduce((sum,d)=>sum+vacantOf(d),0)
   const book=async()=>{
     if(selected&&await act('request',{from,to,kind:'shared',seats,departureId:selected.id,expectedFare:total(selected)}))go('ride')
   }
-  return <main className="split timetable">
+  return <main className="split timetable choose-auto">
     <section className="stage-map"><RouteMap from={from} to={to} expand/></section>
     <section className="sheet">
       <div className="section-heading"><Back onClick={()=>go('route')}/><h1 className="display">Choose<br/>your auto</h1>
         <select aria-label="Seats" value={seats} onChange={e=>setSeats(Number(e.target.value))}>{[1,2,3].map(n=><option key={n} value={n}>{n} seat{n>1?'s':''}</option>)}</select>
       </div>
-      <div className="route-info">{from.name} → {to.name} · {km} km</div>
-      {listings.map((d,i)=><button className="auto-card" key={d.id} disabled={!eligible(d)} aria-pressed={selected===d} onClick={()=>select(d.id)}>
-        <b>{i===0?'Soonest':i===1?'Next':d.stand}</b>
-        <small>{d.plate} · {d.filled} of {d.capacity} filled · {Math.max(0,Math.ceil((d.leavesAt-now)/60000))} min</small>
-        <Dots d={d}/><strong>₹{total(d)}</strong><img src="/auto.svg" alt=""/>
-      </button>)}
-      <small className="cash">+₹1 per filled seat. Fare locks at booking.</small>
-      <button className="ride-again" onClick={other}>Other pickup options <ArrowRight size={17}/></button>
-      <div className="reserve"><small>{selected?selected.stand+' · Pay in cash':'Choose an auto with enough seats'}</small>
-      <button className="primary" disabled={!selected||busy} onClick={book}>{selected?'Book '+(seats===1?'seat':seats+' seats')+' — ₹'+total(selected):'Choose an auto'}</button></div>
+      <button className="route-info route-change" onClick={()=>go('route')} title="Change route" aria-label={`Change route, currently ${from.name} to ${to.name}`}>
+        {from.name} → {to.name} · {km} km · Live fare
+      </button>
+      <div className="auto-summary" role="status">
+        <span><b>{available.length}</b> auto{available.length===1?'':'s'} available</span>
+        <span><b>{vacantSeats}</b> vacant seat{vacantSeats===1?'':'s'}</span>
+      </div>
+      {available.map((d,i)=>{
+        const vacant=vacantOf(d)
+        const fits=eligible(d)
+        const eta=Math.max(1,Math.ceil((d.leavesAt-now)/60000))
+        const reason=!fits?`Only ${vacant} vacant`:`${eta} min`
+        return <button className="auto-card" key={d.id} disabled={!fits} aria-pressed={selected?.id===d.id} onClick={()=>select(d.id)}>
+          <b>{i===0?'Soonest':i===1?'Next':'Later'}</b>
+          <small>{d.plate} · {d.filled} of {d.capacity} filled · {reason}</small>
+          <Dots d={d}/><strong>₹{total(d)}</strong>
+          {seats>1&&<small className="auto-unit">₹{perSeat(d)} per seat × {seats}</small>}
+          <img src="/auto.svg" alt=""/>
+        </button>
+      })}
+      {!available.length&&<div className="auto-empty" role="status"><strong>No autos available right now</strong><small>All posted autos have left or filled up. Request an on-demand auto instead.</small></div>}
+      <small className="cash">More vacant seats, lower fare · fare locks at booking · pay in cash</small>
+      <button className="ride-again" onClick={other}>On-demand or private auto <ArrowRight size={17}/></button>
+      <div className="reserve"><small>{selected?`${selected.stand} · ${vacantOf(selected)} vacant · pay in cash`:available.length?`No auto has ${seats} vacant seat${seats===1?'':'s'} right now`:'Request an on-demand auto'}</small>
+        {selected?<button className="primary" disabled={busy} onClick={book}>{busy?'Booking…':`Book ${seats===1?'seat':seats+' seats'} — ₹${total(selected)}`}</button>
+          :<button className="primary" disabled={busy} onClick={other}>See on-demand options</button>}</div>
     </section>
   </main>
 }
@@ -61,23 +83,33 @@ export function Publish({act,busy,offset,departure:d}:{departure:Departure|null}
   const [stand,setStand]=useState('')
   const [wait,setWait]=useState(5)
   const now=useClock(offset)
-  if(d)return <article className="drv-request">
-    <strong>{d.from.name} → {d.to.name}</strong>
-    <small>{d.stand} · {d.filled}/{d.capacity} seats · {d.leavesAt>now?'Leaves in '+remaining(d,now):'Boarding closed'}</small>
-    <Dots d={d}/>
-    {!d.filled&&<button className="drv-action" disabled={busy} onClick={()=>act('withdraw',{id:d.id})}>Close departure</button>}
-  </article>
+  if(d){
+    const vacant=Math.max(0,d.capacity-d.filled)
+    const unit=quote(d.from,d.to,'shared',1,d.filled).fare
+    return <article className="drv-request drv-departure">
+      <div className="drv-row">
+        <div><strong>{d.from.name} → {d.to.name}</strong><small>{d.stand} · {d.leavesAt>now?'Leaves in '+remaining(d,now):'Boarding closed'}</small></div>
+        <div className="drv-amount"><b>₹{unit}</b><small>per seat now</small></div>
+      </div>
+      <div className="drv-seat-line"><Dots d={d}/><small>{d.filled} of {d.capacity} filled · {vacant} vacant</small></div>
+      {!d.filled?<>
+        <small>Riders can book your {vacant} vacant seats. Close it to see on-demand requests.</small>
+        <button className="drv-action" disabled={busy} onClick={()=>act('withdraw',{id:d.id})}>Close departure <span><ArrowRight/></span></button>
+      </>:<small>Riders are boarding. Start the ride below when ready.</small>}
+    </article>
+  }
   if(!visible)return <button className="drv-action" onClick={()=>show(true)}>Post a departure <span><ArrowRight/></span></button>
   const options=places.map(p=><option value={p.id} key={p.id}>{p.name}</option>)
   return <form className="drv-form posting" onSubmit={async e=>{
     e.preventDefault()
     if(await act('publish',{from,to,stand,wait}))show(false)
   }}>
+    <p>Riders going your way will see your auto and can book seats.</p>
     <label>From<select value={from.id} onChange={e=>start(places.find(p=>p.id===e.target.value)!)}>{options}</select></label>
     <label>To<select value={to.id} onChange={e=>end(places.find(p=>p.id===e.target.value)!)}>{options}</select></label>
     <label>Meeting point<input required maxLength={45} placeholder="Stand 2, main gate" value={stand} onChange={e=>setStand(e.target.value)}/></label>
     <label>Leaves in<select value={wait} onChange={e=>setWait(Number(e.target.value))}>{[5,10,15,20].map(n=><option key={n} value={n}>{n} minutes</option>)}</select></label>
-    <button className="drv-action" disabled={busy||from===to||!stand.trim()}>Post 3 seats · from ₹{quote(from,to,'shared',1).fare}</button>
+    <button className="drv-action" disabled={busy||from===to||!stand.trim()}>Post 3 seats · from ₹{quote(from,to,'shared',1).fare} <span><ArrowRight/></span></button>
     <button type="button" className="drv-text" onClick={()=>show(false)}>Cancel</button>
   </form>
 }

@@ -67,8 +67,13 @@
  .vehicle>span{font-size:18px}
  .choose .vehicle strong,.auto-card strong{font-size:26px}
  .auto-card{min-height:112px;gap:4px;padding:14px 18px;border-radius:30px}
- .auto-card img{width:21%;top:53%}
+ .auto-card img{width:24%;height:54%;top:50%}
  .auto-card small{font-size:11px}
+ .auto-card b{font-size:17px}
+ .auto-card strong{font-size:25px}
+ .dots i{width:15px;height:15px}
+ .auto-summary>span,.route-availability>span{padding:6px 11px;font-size:11.5px}
+ .auto-summary b,.route-availability b{font-size:13px}
  .timetable .sheet{gap:8px}
  .timetable .ride-again{font-size:13px}
  .timetable .cash{padding-inline:10px}

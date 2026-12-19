@@ -89,7 +89,7 @@ async function state(query, account, storage, identity) {
     storage, home:user.home || "", office:user.office || "", name: user.name, points: 0, completedCount: 0, ride: null, history: [],
     departures:all.filter(d=>open(d)&&d.owner!==account).map(visible),
     driver: {
-      approved: !identity || !!identity.plate, departure:own ? visible(own) : null,
+      departure:own ? visible(own) : null,
       name: user.driver_name, plate: user.plate, online: Boolean(user.online),
       location: locationOf(user), requests: [], rides: [], history: [], completedCount: 0, earnings: 0,
     },
@@ -121,7 +121,7 @@ async function state(query, account, storage, identity) {
   result.driver.earnings = Number(totals.earnings)
   result.driver.rides = pool.map(row => publicRide({ ...row, ...result.driver.location, located_at: user.located_at }))
   result.driver.history = driving.filter(r => !ongoing(r)).slice(0, 100).map(publicRide)
-  if (user.online && !own && (!identity || identity.plate===user.plate)) result.driver.requests = await requestsFor(query, pool)
+  if (user.online && !own) result.driver.requests = await requestsFor(query, pool)
   return result
 }
 
@@ -141,10 +141,6 @@ async function mutate(query, account, body, identity) {
   const posting=listing && (Number(listing.leaves_at)>now || pool.length)
   const close=()=>query('DELETE FROM autoshare_departures WHERE driver=?',[account])
   if(listing && !posting) await close()
-  if(identity && ['driver','publish','accept'].includes(action)) {
-    const plate=action==='driver'?String(body.plate).trim().toUpperCase():profile.plate
-    validate(identity.plate && plate===identity.plate, 'This account and registration need driver approval.',403)
-  }
   if(action==='publish' || action==='withdraw'){
     validate(profile.online && !pool.length,'Finish your current trip first.',409)
     if(action==='withdraw') {

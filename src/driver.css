@@ -94,7 +94,7 @@
   border-radius: 40px;
 }
 .drv-form label:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
-.drv-form input {
+.drv-form input, .drv-form select {
   padding: 0;
   width: 100%;
   font: inherit;
@@ -105,6 +105,16 @@
   outline: none;
   border: none;
 }
+.drv-form select { font-size: 18px; cursor: pointer; }
+.drv-profile.static { padding: 4px 10px; }
+.drv-hint { margin: 0 10px; text-align: center; }
+.drv-departure { gap: 12px; }
+.drv-seat-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.drv-seat-line small { font-size: 12.5px; }
+.drv-seat-line .dots { margin: 0; }
+.drv-seat-line .dots i { background: #d0d0d0; }
+.drv-seat-line .dots .taken { background: var(--ink); }
+.drv-departure > small { margin-inline: 2px; }
 .drv-action {
   display: flex;
   align-items: center;

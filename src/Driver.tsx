@@ -5,7 +5,7 @@ import RouteMap from './RouteMap'
 import type { Act, Ride, State } from './types'
 import './driver.css'
 
-type Props = { state: State; busy: boolean; act: Act; onExit: () => void }
+type Props = { state: State; busy: boolean; act: Act }
 type DriverInfo = State['driver']
 const cash = (amount: number) => '₹' + amount.toLocaleString('en-IN')
 const sumFares = (rides: Ride[]) => rides.reduce((sum, ride) => sum + ride.fare + ride.tip, 0)
@@ -16,10 +16,10 @@ function Back({ onBack }: { onBack: () => void }) {
   return <button className="drv-back" type="button" aria-label="Back" onClick={onBack}><ArrowLeft size={21} /></button>
 }
 
-function DriverForm({ driver, busy, act, close }: {
-  driver: DriverInfo; busy: boolean; act: Act; close: () => void
+function DriverForm({ driver, defaultName, busy, act, close }: {
+  driver: DriverInfo; defaultName: string; busy: boolean; act: Act; close: () => void
 }) {
-  const [name, setName] = useState(driver.name)
+  const [name, setName] = useState(driver.name || defaultName)
   const [plate, setPlate] = useState(driver.plate)
   const editing = Boolean(driver.plate)
   return <form className="drv-form" onSubmit={async e => {
@@ -28,9 +28,9 @@ function DriverForm({ driver, busy, act, close }: {
   }}>
     <div className="drv-section-title">
       {editing && <Back onBack={close} />}
-      <h2>Driver details</h2>
+      <h2>{editing ? 'Driver details' : 'Register your auto'}</h2>
     </div>
-    <p>Riders will see your name and auto number.</p>
+    <p>{editing ? 'Riders will see your name and auto number.' : 'Add your name and auto number to start driving.'}</p>
     <label>Full name
       <input required autoComplete="name" maxLength={45} placeholder="Enter your name" value={name}
         onChange={e => setName(e.target.value)} />
@@ -40,7 +40,7 @@ function DriverForm({ driver, busy, act, close }: {
         placeholder="MH 12 AB 1234" value={plate} onChange={e => setPlate(e.target.value.toUpperCase())} />
     </label>
     <button className="drv-action" disabled={busy}>
-      {editing ? 'Save details' : 'Go online'} <span><ArrowRight /></span>
+      {busy ? 'Saving…' : editing ? 'Save details' : 'Go online'} <span><ArrowRight /></span>
     </button>
   </form>
 }
@@ -61,7 +61,7 @@ function Requests({ requests, act, busy, matching }: {
     <h2>{matching ? 'Same route' : 'Ride requests'} · {requests.length}</h2>
     {requests.map(ride => <article key={ride.id} className="drv-request">
       <div className="drv-row">
-        <div><strong>{ride.riderName}</strong><small>{seats(ride)} · ~{ride.km} km</small></div>
+        <div><strong>{ride.riderName}</strong><small>{seats(ride)} · ~{ride.km} km · ~{ride.minutes} min</small></div>
         <b>{cash(ride.fare)}</b>
       </div>
       <Route ride={ride} />
@@ -184,7 +184,7 @@ function ActiveTrip({ driver, act, busy }: { driver: DriverInfo; act: Act; busy:
       </div>
     </> : <>
       <button className="drv-action drive-primary" disabled={busy} onClick={() => act(started ? 'complete' : 'start', { id: ride.id })}>
-        {started ? 'Complete ride' : 'Start ride'} <span>{started ? <Check /> : <ArrowRight />}</span>
+        {busy ? 'Saving…' : started ? 'Complete ride' : 'Start ride'} <span>{started ? <Check /> : <ArrowRight />}</span>
       </button>
       {!started && <>
         <button className="drv-text" onClick={() => setCancel(true)}>Cancel pickup</button>
@@ -194,7 +194,7 @@ function ActiveTrip({ driver, act, busy }: { driver: DriverInfo; act: Act; busy:
   </>
 }
 
-export default function Driver({ state, act, busy, onExit }: Props) {
+export default function Driver({ state, act, busy }: Props) {
   const { driver } = state
   const [view, setView] = useState<'home' | 'profile' | 'history'>('home')
   const [update, setUpdate] = useState('')
@@ -218,7 +218,6 @@ export default function Driver({ state, act, busy, onExit }: Props) {
     const timer = window.setTimeout(() => setUpdate(''), 4500)
     return () => window.clearTimeout(timer)
   }, [update])
-  if(!driver.approved && !active)return <main className="account-page"><h1 className="display">Driver approval needed</h1><p>Ask AutoShare to approve your Google account and auto registration before going online.</p><button className="primary" onClick={onExit}>Back to rider</button></main>
   const departure=<Publish act={act} busy={busy} offset={state.offset} departure={driver.departure}/>
   return <main className="drv-page">
     {active ? <div className="drv-visual drv-map">
@@ -235,26 +234,35 @@ export default function Driver({ state, act, busy, onExit }: Props) {
     <div className="drv-pane">
       {update && <div className="notice drv-update" role="status">{update}</div>}
       {active ? <>{driver.departure && departure}<ActiveTrip driver={driver} busy={busy} act={act} /></> :
-        driver.departure ? departure :
         setup ? <>
-          <DriverForm driver={driver} busy={busy} act={act} close={close} />
+          <DriverForm driver={driver} defaultName={state.name} busy={busy} act={act} close={close} />
         </> :
         view === 'history' ? <History driver={driver} close={close} /> :
         <>
           <div className="drv-row">
-            <button className="drv-profile" onClick={() => setView('profile')} aria-label="Edit driver details">
-              <span><strong>{driver.name}</strong><small>{driver.plate}</small></span>
-              <Pencil size={16} />
-            </button>
-            {driver.online && <button className="drv-off" disabled={busy}
+            {driver.departure
+              ? <div className="drv-profile static">
+                  <span><strong>{driver.name}</strong><small>{driver.plate}</small></span>
+                </div>
+              : <button className="drv-profile" onClick={() => setView('profile')} aria-label="Edit driver details">
+                  <span><strong>{driver.name}</strong><small>{driver.plate}</small></span>
+                  <Pencil size={16} />
+                </button>}
+            {driver.online && !driver.departure && <button className="drv-off" disabled={busy}
               onClick={() => act('driver', { name: driver.name, plate: driver.plate, online: false })}>Go offline</button>}
           </div>
-          {driver.online && departure}
-          {driver.online ? <Requests requests={driver.requests} act={act} busy={busy} /> :
+          {driver.online ? <>
+            {driver.departure ? departure : <>
+              <Publish act={act} busy={busy} offset={state.offset} departure={null} />
+              <Requests requests={driver.requests} act={act} busy={busy} />
+            </>}
+          </> : <>
             <button className="drv-action" disabled={busy}
               onClick={() => act('driver', { name: driver.name, plate: driver.plate, online: true })}>
-              Go online <span><ArrowRight /></span>
-            </button>}
+              {busy ? 'Going online…' : 'Go online'} <span><ArrowRight /></span>
+            </button>
+            <small className="drv-hint">Go online to post a departure and accept ride requests.</small>
+          </>}
           <Stats driver={driver} open={() => setView('history')} />
         </>}
     </div>

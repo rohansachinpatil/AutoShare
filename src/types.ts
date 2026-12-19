@@ -37,7 +37,6 @@ export type State = {
   ride:Ride|null
   history:Ride[]
   driver:{
-    approved:boolean
     departure:Departure|null
     name:string
     plate:string

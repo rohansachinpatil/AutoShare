@@ -14,15 +14,15 @@ import Driver from './Driver'
 import {PickRoute,ChooseRide} from './Booking'
 import {Trip,Receipt} from './Trip'
 import Account from './Account'
-import {AuthGate,logout} from './Auth'
+import {AuthGate,logout,userKey} from './Auth'
 import './live.css'
 import './mobile.css'
 
 const pageFromHash=()=>window.location.hash.slice(1)||'home'
-const place=(key:string,base:Place)=>places.find(p=>p.id===localStorage.getItem(key))||base
+const place=(key:string,base:Place)=>places.find(p=>p.id===localStorage.getItem(userKey(key)))||base
 function App(){
   const [page,setPage]=useState(pageFromHash)
-  const {state,act,busy,offline,notice,notify,refresh}=useDispatch(page==='choose')
+  const {state,act,busy,offline,notice,notify,refresh}=useDispatch(page==='choose'||page==='route')
   const [from,setFrom]=useState(()=>place('pickup',places[0]))
   const [to,setTo]=useState<Place>()
   const [selected,setSelected]=useState<string>()
@@ -34,12 +34,12 @@ function App(){
   const current=state?.ride
   const latest=state?.history[0]
   const completed=latest?.status==='completed'?latest:undefined
-  const unseen=completed&&completed.id!==localStorage.getItem('last-receipt')
+  const unseen=completed&&completed.id!==localStorage.getItem(userKey('last-receipt'))
   const receipt=state?.history.find(r=>r.id===selected)
   const activePage=page==='driver'?'driver':!current && unseen && ['ride','home','choose'].includes(page)?'receipt':
     current && ['route','choose'].includes(page)?'ride':page
   const leave=()=>{
-    if(completed) localStorage.setItem('last-receipt',completed.id)
+    if(completed) localStorage.setItem(userKey('last-receipt'),completed.id)
     go('home')
     setPage('home')
   }
@@ -55,12 +55,12 @@ function App(){
   const view=()=>{
     if(!state) return <div className="loading"><img src="/icon.svg" alt="AutoShare"/>{offline?<><button className="primary" onClick={refresh}>Retry connection</button><button onClick={logout}>Sign out</button></>:'Connecting…'}</div>
     switch(activePage){
-      case 'driver':return <Driver state={state} act={act} busy={busy} onExit={()=>go('home')}/>
+      case 'driver':return <Driver state={state} act={act} busy={busy}/>
       case 'history':case 'settings':case 'rewards':return <Account key={activePage} state={state} page={activePage} {...accountProps}
         select={(ride:Ride)=>{setSelected(ride.id);go('detail')}} choose={choose}/>
       case 'route':case 'choose':
         if(activePage==='choose'&&to&&from.id!==to.id)return <ChooseRide state={state} from={from} to={to} {...accountProps}/>
-        return <PickRoute {...{from,to,setFrom,setTo,notify}} history={state.history} />
+        return <PickRoute {...{from,to,setFrom,setTo,notify}} history={state.history} departures={state.departures} />
       case 'ride':if(current)return <Trip offset={state.offset} key={current.id} ride={current} {...accountProps}/>
         if(latest?.status==='cancelled')return <Receipt ride={latest} {...accountProps} close={leave} choose={choose}/>
         break

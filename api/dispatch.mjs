@@ -34,6 +34,17 @@ async function readBody(req) {
   }
 }
 
+// Raw Firebase ID token claims use `sub` (mirrored in `user_id`), not the
+// Admin SDK's synthetic `uid`. Every account must map to its own `sub`.
+export function identityFromClaims(claims, projectId) {
+  if(!claims?.email_verified || claims.firebase?.sign_in_provider!=='google.com')
+    throw new DispatchError('Sign in again with Google.',401)
+  const uid=typeof claims.sub==='string'?claims.sub:''
+  if(!uid) throw new DispatchError('Sign in again.',401)
+  const name=String(claims.name||'Rider').replace(/[<>\p{Cc}]/gu,'').trim().slice(0,45)||'Rider'
+  return {name,account:createHash('sha256').update(projectId+':'+uid).digest('hex')}
+}
+
 async function googleIdentity(header) {
   const projectId=process.env.VITE_FIREBASE_PROJECT_ID
   if(!projectId || process.env.FIREBASE_AUTH_EMULATOR_HOST)
@@ -41,12 +52,7 @@ async function googleIdentity(header) {
   const token=/^Bearer (\S+)$/i.exec(header)?.[1]
   if(!token || token.length>8192) throw new DispatchError('Sign in again.',401)
   const claims=await tokenVerifier(projectId)(token)
-  if(!claims?.email_verified || claims.firebase?.sign_in_provider!=='google.com')
-    throw new DispatchError('Sign in again with Google.',401)
-  const drivers=JSON.parse(process.env.APPROVED_DRIVERS || '{}')
-  const plate=Object.hasOwn(drivers,claims.uid)?drivers[claims.uid]:null
-  const name=String(claims.name||'Rider').replace(/[<>\p{Cc}]/gu,'').trim().slice(0,45)||'Rider'
-  return {name,plate,account:createHash('sha256').update(projectId+':'+claims.uid).digest('hex')}
+  return identityFromClaims(claims, projectId)
 }
 
 export function createHandler(loadStore, local=false) {

@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openStore } from '../server/store.mjs'
-import { createHandler } from '../api/dispatch.mjs'
+import { createHandler, identityFromClaims } from '../api/dispatch.mjs'
 import { dispatch } from '../server/dispatch.mjs'
 import { places } from '../shared/places.js'
 import { quote } from '../shared/fares.js'
@@ -54,6 +54,11 @@ test('all meeting points use directional route distances and consistent per-seat
       assert.ok(first.km > 0 && first.minutes > 0 && first.fare >= 15)
       assert.equal(quote(pickup, drop, 'shared', 3).fare, 3 * first.fare)
       assert.equal(quote(pickup, drop, 'private', 1).fare, quote(pickup, drop, 'private', 3).fare)
+      // More vacant seats must cost less than a fuller auto.
+      const twoFilled = quote(pickup, drop, 'shared', 1, 2).fare
+      const oneFilled = quote(pickup, drop, 'shared', 1, 1).fare
+      assert.ok(first.fare < oneFilled && oneFilled < twoFilled)
+      assert.equal(quote(pickup, drop, 'shared', 2, 1).fare, 2 * oneFilled)
     }
   }
 })
@@ -175,10 +180,9 @@ test('local SQLite resumes the latest trip after a restart', async t => {
   await restored.close()
 })
 
-test('departures enforce driver approval, seat limits, ownership and closing', async t=>{
+test('drivers can sign in and register directly, and departures use vacancy pricing, seat limits and closing', async t=>{
   const {store,act}=await setup(t)
-  await assert.rejects(dispatch(store,'unapproved',register,{name:'User'}),/approval/)
-  await dispatch(store,'driver',register,{name:'User',plate:register.plate})
+  await act('driver',register)
   const listing=await act('driver',{action:'publish',from,to,wait:5,stand:'Stand 2'})
   const id=listing.driver.departure.id
   const base=quote(from,to,'shared',1).fare
@@ -192,11 +196,13 @@ test('departures enforce driver approval, seat limits, ownership and closing', a
   const {ride}=await act(rider)
   assert.equal(ride.departure.filled,2)
   await assert.rejects(act('driver',{action:'withdraw',id}))
+  const thirdFare=quote(from,to,'shared',1,2).fare
+  assert.ok(thirdFare>base)
   await assert.rejects(act('c',{...join,seats:1,expectedFare:base}),/fare changed/)
-  const last=await act('c',{...join,seats:1,expectedFare:base+2})
-  assert.equal(last.ride.fare,base+2)
+  await assert.rejects(act('c',{...join,seats:1,expectedFare:base+1}),/fare changed/)
+  const last=await act('c',{...join,seats:1,expectedFare:thirdFare})
+  assert.equal(last.ride.fare,thirdFare)
   assert.equal((await act(rider)).ride.fare,base*2)
-  assert.equal(quote(from,to,'shared',1,1).fare,base+1)
   assert.equal((await act(rider)).ride.departure.filled,3)
   assert.equal((await act('d')).departures.length,0)
   await act('c',{action:'cancel',id:last.ride.id})
@@ -207,6 +213,34 @@ test('departures enforce driver approval, seat limits, ownership and closing', a
   assert.equal((await act(rider)).ride.status,'started')
   await act('driver',{action:'complete',id:ride.id})
   assert.equal((await act('driver')).driver.departure,null)
+})
+
+test('each Google account maps to a separate rider and driver data space', async t=>{
+  const claims = sub => ({sub,email_verified:true,name:'Asha',firebase:{sign_in_provider:'google.com'}})
+  const first = identityFromClaims(claims('firebase-uid-a'),'autoshare-test')
+  const second = identityFromClaims(claims('firebase-uid-b'),'autoshare-test')
+  assert.equal(first.account,createHash('sha256').update('autoshare-test:firebase-uid-a').digest('hex'))
+  assert.notEqual(first.account,second.account)
+  assert.equal(identityFromClaims({...claims('firebase-uid-a'),uid:'someone-else'},'autoshare-test').account,first.account)
+  assert.throws(()=>identityFromClaims({uid:'firebase-uid-a',email_verified:true,firebase:{sign_in_provider:'google.com'}},'autoshare-test'),{status:401})
+  assert.throws(()=>identityFromClaims({...claims('x'),email_verified:false},'autoshare-test'),{status:401})
+
+  const {act}=await setup(t)
+  await act(first.account,{action:'profile',name:'Asha Patil',home:from.id,office:to.id})
+  await act(first.account,{...request,kind:'private'})
+  await act(second.account,register)
+  const asha=await act(first.account)
+  const sam=await act(second.account)
+  assert.equal(asha.name,'Asha Patil')
+  assert.equal(asha.home,from.id)
+  assert.equal(asha.ride.kind,'private')
+  assert.equal(sam.name,'Alex')
+  assert.equal(sam.home,'')
+  assert.equal(sam.ride,null)
+  assert.equal(sam.history.length,0)
+  assert.equal(sam.driver.plate,register.plate)
+  assert.equal(asha.driver.plate,'')
+  assert.equal(asha.driver.requests.length>0,false)
 })
 
 test('deployed API rejects a local UUID before opening storage', async t=>{

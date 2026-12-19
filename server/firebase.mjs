@@ -92,6 +92,7 @@ export function createTokenVerifier({ projectId, fetchKeys = fetchGoogleKeys, no
     if (!audiences.includes(projectId)) return null
     if (claims.iss !== 'https://securetoken.google.com/' + projectId) return null
     if (typeof claims.sub !== 'string' || !claims.sub || claims.sub.length > 128) return null
+    if (claims.user_id !== undefined && claims.user_id !== claims.sub) return null
     if (typeof claims.exp !== 'number' || !Number.isFinite(claims.exp) || claims.exp <= seconds) return null
     if (typeof claims.iat !== 'number' || !Number.isFinite(claims.iat) || claims.iat > seconds) return null
     if (typeof claims.auth_time !== 'number' || !Number.isFinite(claims.auth_time) || claims.auth_time > seconds) return null
