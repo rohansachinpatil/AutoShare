@@ -4,6 +4,7 @@ import '@fontsource-variable/urbanist'
 import '@fontsource-variable/inter'
 import './style.css'
 import './flows.css'
+import {commute} from '../shared/commute.js'
 import {places} from '../shared/places.js'
 import {useDispatch} from './useDispatch'
 import {Header, Home, go} from './ui'
@@ -15,6 +16,7 @@ import {Trip,Receipt} from './Trip'
 import Account from './Account'
 import {AuthGate,logout} from './Auth'
 import './live.css'
+import './mobile.css'
 
 const pageFromHash=()=>window.location.hash.slice(1)||'home'
 const place=(key:string,base:Place)=>places.find(p=>p.id===localStorage.getItem(key))||base
@@ -49,8 +51,7 @@ function App(){
     go(pair?'choose':'route')
   }
   const accountProps={act,busy,notify}
-  const lastTrip=state?.history.find(r=>r.status==='completed')
-  const suggestion=lastTrip || {from:places[0],to:places[1]}
+  const suggestion=state && commute(state,Date.now()-state.offset)
   const view=()=>{
     if(!state) return <div className="loading"><img src="/icon.svg" alt="AutoShare"/>{offline?<><button className="primary" onClick={refresh}>Retry connection</button><button onClick={logout}>Sign out</button></>:'Connecting…'}</div>
     switch(activePage){
@@ -67,7 +68,7 @@ function App(){
         break
       case 'receipt':if(completed)return <Receipt key={completed.id} ride={completed} {...accountProps} close={leave} choose={choose} />
     }
-    return <Home state={state} suggestion={suggestion} choose={choose}/>
+    return <Home state={state} suggestion={suggestion!} choose={choose} edit={()=>{setFrom(suggestion!.from);setTo(suggestion!.to);go('route')}}/>
   }
   const driver=activePage==='driver'
   return <div className={'shell page-'+activePage}>

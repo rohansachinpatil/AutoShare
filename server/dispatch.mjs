@@ -81,12 +81,12 @@ const visible = ({owner, name, ...details}) => details
 const open = d => d.leavesAt>Date.now() && d.filled<d.capacity
 
 async function state(query, account, storage, identity) {
-  const [profile] = await query('SELECT * FROM autoshare_profiles WHERE account = ?', [account])
+  const [profile] = await query('SELECT p.*, s.home, s.office FROM autoshare_profiles p LEFT JOIN autoshare_places s ON s.account=p.account WHERE p.account=?', [account])
   const user = profile ?? {...emptyProfile, name:identity?.name || 'Alex'}
   const all = await departures(query)
   const own = all.find(d=>d.owner===account && (d.filled || open(d)))
   const result = {
-    storage, name: user.name, points: 0, completedCount: 0, ride: null, history: [],
+    storage, home:user.home || "", office:user.office || "", name: user.name, points: 0, completedCount: 0, ride: null, history: [],
     departures:all.filter(d=>open(d)&&d.owner!==account).map(visible),
     driver: {
       approved: !identity || !!identity.plate, departure:own ? visible(own) : null,
@@ -161,6 +161,11 @@ async function mutate(query, account, body, identity) {
   }
 
   if (action === 'profile') {
+    if(body.home!==undefined || body.office!==undefined){
+      const {home,office}=body
+      validate([home,office].every(id=>id===''||stops.has(id)) && (!home||home!==office),'Choose different stops for Home and Office.')
+      await query('INSERT INTO autoshare_places(account,home,office) VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET home=excluded.home, office=excluded.office',[account,home,office])
+    }
     return query('UPDATE autoshare_profiles SET name = ? WHERE account = ?', [cleanName(body.name), account])
   }
 

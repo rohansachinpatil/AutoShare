@@ -40,13 +40,13 @@ export function Autos({from,to,listings,seats,setSeats,act,busy,offset,other}:Ac
       <div className="section-heading"><Back onClick={()=>go('route')}/><h1 className="display">Choose<br/>your auto</h1>
         <select aria-label="Seats" value={seats} onChange={e=>setSeats(Number(e.target.value))}>{[1,2,3].map(n=><option key={n} value={n}>{n} seat{n>1?'s':''}</option>)}</select>
       </div>
-      <button className="route-info" onClick={()=>go('route')}>{from.name} → {to.name} · {km} km</button>
+      <div className="route-info">{from.name} → {to.name} · {km} km</div>
       {listings.map((d,i)=><button className="auto-card" key={d.id} disabled={!eligible(d)} aria-pressed={selected===d} onClick={()=>select(d.id)}>
         <b>{i===0?'Soonest':i===1?'Next':d.stand}</b>
         <small>{d.plate} · {d.filled} of {d.capacity} filled · {Math.max(0,Math.ceil((d.leavesAt-now)/60000))} min</small>
         <Dots d={d}/><strong>₹{total(d)}</strong><img src="/auto.svg" alt=""/>
       </button>)}
-      <small className="cash">Each filled seat adds ₹1 per person. Your fare locks at booking.</small>
+      <small className="cash">+₹1 per filled seat. Fare locks at booking.</small>
       <button className="ride-again" onClick={other}>Other pickup options <ArrowRight size={17}/></button>
       <div className="reserve"><small>{selected?selected.stand+' · Pay in cash':'Choose an auto with enough seats'}</small>
       <button className="primary" disabled={!selected||busy} onClick={book}>{selected?'Book '+(seats===1?'seat':seats+' seats')+' — ₹'+total(selected):'Choose an auto'}</button></div>

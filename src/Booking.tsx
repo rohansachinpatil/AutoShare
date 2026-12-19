@@ -68,7 +68,6 @@ export function PickRoute({from,to,setFrom,setTo,history,notify}:PickerProps) {
       })}</div>
       <div className="continue">
         <button className="primary" onClick={()=>to?go('choose'):pick('to')}>Continue</button>
-        <button aria-label="Find nearest pickup" onClick={()=>{pick('from');nearest()}}><LocateFixed/></button>
       </div>
     </section>
     <dialog className="picker" ref={dialog} aria-label="Choose a Pune stop">
@@ -107,8 +106,8 @@ export function ChooseRide({from,to,act,busy,state}:ChooseProps){
     <section className="stage-map"><RouteMap from={from} to={to} expand/></section>
     <section className="sheet">
       <div className="section-heading"><Back onClick={()=>go('route')}/><h1 className="display">Choose<br/>your ride</h1></div>
-      <button className="route-info" onClick={()=>go('route')}>{from.name}<ArrowRight size={15}/>{to.name}</button>
-      {listings.length>0?<button className="route-info" onClick={()=>setOther(false)}>View scheduled autos →</button>:<small className="cash">No scheduled autos on this route. Request a pickup below.</small>}
+      <div className="route-info">{from.name}<ArrowRight size={15}/>{to.name}</div>
+      {listings.length>0?<button className="route-info" onClick={()=>setOther(false)}>View scheduled autos →</button>:<small className="cash">On-demand pickup</small>}
       <div className="seat-row"><div><b>Passengers</b><small>~{estimate.km} km · {estimate.minutes} min</small></div>
         <div className="stepper">
           <button aria-label="Fewer passengers" disabled={seats===1} onClick={()=>setSeats(s=>s-1)}><Minus size={17}/></button>
@@ -122,8 +121,8 @@ export function ChooseRide({from,to,act,busy,state}:ChooseProps){
         <strong>₹{quote(from,to,type,seats).fare}</strong>
         <img src="/auto.svg" alt=""/>
       </button>)}
-      <small className="cash">Pay the driver in cash after your ride</small>
-      <button className="primary" onClick={request} disabled={busy}>{busy?'Requesting…':(kind==='shared'?'Book shared':'Book private')+' — ₹'+estimate.fare}</button>
+      <div className="pay-bar"><small className="cash">Pay the driver in cash</small>
+      <button className="primary" onClick={request} disabled={busy}>{busy?'Requesting…':(kind==='shared'?'Book shared':'Book private')+' — ₹'+estimate.fare}</button></div>
     </section>
   </main>
 }

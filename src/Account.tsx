@@ -1,6 +1,7 @@
+import {places} from '../shared/places.js'
 import {auth,logout} from './Auth'
 import {useState} from 'react'
-import {ArrowRight,Clock3,Gift,MapPin,Settings,Star,UserRound} from 'lucide-react'
+import {ArrowRight,Clock3,Gift,Star} from 'lucide-react'
 import type {Act,Ride,State} from './types'
 import {Back,Navigation,go} from './ui'
 import type {Pair} from './ui'
@@ -11,9 +12,11 @@ export default function Account({state,page,act,busy,notify,select,choose}:Props
  const [name,setName]=useState(state.name)
  const title=page==='history'?'Your rides':page==='rewards'?'Your rewards':'Your profile'
  const history=state.history
- const completed=history.filter(r=>r.status==='completed')
+ const [home,setHome]=useState(state.home)
+ const [office,setOffice]=useState(state.office)
+ const changed=name.trim()!==state.name || home!==state.home || office!==state.office
  const save=async()=>{
-   if(await act('profile',{name:name.trim()})){notify('Profile updated');go('home')}
+   if(await act('profile',{name:name.trim(),home,office})){go('home')}
  }
  return <main className="account-page">
   <div className="account-top"><Back onClick={()=>go('home')}/><div><h1 className="display">{title}</h1><small>Pune, Maharashtra</small></div></div>
@@ -36,16 +39,23 @@ export default function Account({state,page,act,busy,notify,select,choose}:Props
     <section className="rewards-note"><Gift size={23}/><span><strong>Ride points</strong><small>Points track completed rides and have no cash value.</small></span></section>
     <button className="primary" onClick={()=>choose(null)}>Book a ride <ArrowRight size={19}/></button>
   </>:<>
-    <div className="profile-card"><span className="driver-badge">{state.name[0]}</span><div><b>{state.name}</b><small>Rider · Pune</small></div><UserRound size={20}/></div>
     <label className="name-field">Your name
       <input maxLength={45} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/>
     </label>
-    <button className="primary" disabled={busy||!name.trim()||name.trim()===state.name} onClick={save}>Save changes</button>
-    <button className="account-link" onClick={()=>go('driver')}><Settings size={19}/><span><strong>Drive with AutoShare</strong><small>Register your auto and start earning</small></span><ArrowRight size={20}/></button>
-    <button className="account-link" onClick={logout}>{auth?'Sign out':'Exit preview'} {auth?.currentUser?.email}</button>
-    <div className="privacy-note"><MapPin size={17}/><span>Pickup and drop-off are shown before booking. Location sharing is always optional for drivers.</span></div>
+    <div className="saved-stops">
+      <h2>Daily route</h2>
+      <small>Choose your usual stops. Your rides help us suggest the right direction.</small>
+      {(['Home','Office'] as const).map(label=><label key={label}>{label}
+        <select aria-label={label} value={label==='Home'?home:office} onChange={e=>(label==='Home'?setHome:setOffice)(e.target.value)}>
+          <option value="">Choose a stop</option>
+          {places.map(p=><option key={p.id} value={p.id} disabled={p.id===(label==='Home'?office:home)}>{p.name}</option>)}
+        </select>
+      </label>)}
+    </div>
+    {!changed&&<button className="account-link" onClick={logout}>{auth?'Sign out':'Exit preview'} {auth?.currentUser?.email}</button>}
+    {changed&&<button className="primary" disabled={busy||!name.trim()} onClick={save}>Save changes</button>}
   </>}
-  <Navigation current={page} active={!!state.ride}/>
+  {!(page==='settings'&&changed)&&<Navigation current={page} active={!!state.ride}/>}
  </main>
 }
 function CheckIcon(){return <span className="check-icon">✓</span>}

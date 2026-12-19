@@ -1,0 +1,152 @@
+.book>span{min-width:0;padding-right:10px}
+.book small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pay-bar{display:grid;gap:8px}
+.saved-stops{display:grid;gap:8px;padding:16px 20px;background:var(--soft);border-radius:30px}
+.saved-stops h2{font-size:19px;letter-spacing:-.045em;font-weight:600}
+.saved-stops label{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #ddd;font-weight:560;font-size:15px;padding-top:7px}
+.saved-stops select{background:transparent;min-width:0;max-width:72%;height:44px;border:0;text-align:right;font-size:16px;font-weight:440}
+.account-page .bottom-nav{--row:clamp(56px,16vw,78px)}
+.account-page .account-link{font-size:14px;flex-wrap:wrap}
+.account-top .display{white-space:normal}
+.account-page .primary{min-height:56px}
+.trip .sheet>.primary{background:var(--soft)}
+@media(max-width:899px){
+ :root{--pad:clamp(12px,3.6vw,20px);--safe:max(12px,env(safe-area-inset-bottom));--top:max(14px,env(safe-area-inset-top));--gap:8px}
+ .home{min-height:100dvh;--row:clamp(54px,min(21vw,10svh),92px);padding-block:max(2.9svh,var(--top)) var(--safe)}
+ .hello .display{font-size:clamp(39px,min(15.4vw,7.6svh),78px);letter-spacing:-.062em;line-height:.92}
+ .hello .afternoon{font-size:clamp(36px,min(13.7vw,7.15svh),72px)}
+ .hello .avatar{width:clamp(44px,14vw,68px)}
+ .home-label{font-size:clamp(14px,3.9vw,18px);font-weight:620}
+ .hero-map{min-height:clamp(155px,26svh,270px);border-radius:clamp(34px,13vw,66px)}
+ .confirm{bottom:9%;right:7%;height:clamp(44px,6.1svh,55px);font-size:14px;width:31%}
+ .stats strong{font-size:clamp(22px,7vw,32px)}
+ .stats button{padding-left:12%}
+ .book{font-size:clamp(18px,5vw,23px);height:var(--row)}
+ .book small,.stats small{font-size:clamp(12px,3.25vw,15px)}
+ .book i{width:clamp(34px,11vw,48px)}
+ .book i svg{width:21px}
+ .bottom-nav button{height:clamp(52px,18vw,78px)}
+ .home-tools,.account-page>.bottom-nav,.account-page>.primary,.sheet>.primary,.sheet>.continue,.pay-bar,.reserve,.cancel-confirm,.boarding-actions,.directions-link,.drv-pane>.drive-primary,.drv-form>.drv-action,.drv-pair{
+   position:sticky;bottom:var(--safe);z-index:3;flex-shrink:0;
+   box-shadow:0 0 0 8px white,0 28px 0 12px white;
+ }
+ .home-tools,.account-page>.bottom-nav,.sheet>.continue,.pay-bar,.reserve,.boarding-actions{background:white}
+ .sheet>.continue,.sheet>.primary,.pay-bar,.reserve,.account-page>.primary{margin-top:auto}
+ .sheet>.continue,.pay-bar,.reserve{padding:4px 0 0}
+ .continue>.primary:only-child{width:100%;border-radius:100px;background:var(--lime)}
+ .sheet .primary,.reserve .primary{min-height:56px;font-size:17px}
+ .account-page{min-height:100dvh;padding:var(--top) 0 var(--safe);gap:12px}
+ .account-top .display{font-size:clamp(34px,10vw,54px)}
+ .account-top{margin:4px 0}
+ .account-stats>div{min-height:82px}
+ .account-stats b{font-size:30px}
+ .account-page .account-link{justify-content:center;background:transparent}
+ .account-page>.bottom-nav{padding:0}
+ .account-page .empty-history{min-height:222px}
+ .back,.stage-map>.back{width:46px}
+ .split{display:flex;flex-direction:column;min-height:100dvh;padding:var(--top) 0 var(--safe);gap:12px}
+ .split>.sheet{padding:0;min-height:0;flex:1;gap:10px}
+ .sheet>*{flex-shrink:0}
+ .split .stage-map{height:clamp(158px,27svh,326px);border-radius:36px}
+ .planner>.stage-map,.trip>.stage-map{flex:1 0 clamp(168px,30svh,340px)}
+ .planner>.sheet,.trip>.sheet{flex:0 0 auto}
+ .planner .sheet>.display,.trip-title{font-size:clamp(35px,10vw,50px)!important;line-height:.99;letter-spacing:-.06em;margin:4px 8px 2px}
+ .sheet h3{margin:5px 10px 0;font-size:14px}
+ .stops{padding-right:0}
+ .stops>button:not(.swap){min-height:64px;font-size:17px;padding:11px 64px 11px 22px}
+ .stops .swap{width:44px;height:44px;right:10px;background:white}
+ .quick button{font-size:13px;min-height:50px}
+ .section-heading h1{font-size:clamp(30px,9vw,45px);line-height:.96}
+ .choose .seat-row{padding:10px 17px}
+ .seat-row b{font-size:16px}
+ .seat-row small{font-size:12px}
+ .stepper button{height:40px;width:40px}
+ .stepper{padding:2px;gap:10px;height:44px}
+ .choose .vehicle{min-height:110px;max-height:clamp(126px,21svh,188px);flex:1 0 110px;border-radius:34px}
+ .choose .vehicle img{height:76%;bottom:12%;right:4%;width:41%;object-position:center right}
+ .vehicle>span{font-size:18px}
+ .choose .vehicle strong,.auto-card strong{font-size:26px}
+ .auto-card{min-height:112px;gap:4px;padding:14px 18px;border-radius:30px}
+ .auto-card img{width:21%;top:53%}
+ .auto-card small{font-size:11px}
+ .timetable .sheet{gap:8px}
+ .timetable .ride-again{font-size:13px}
+ .timetable .cash{padding-inline:10px}
+ .reserve small{font-size:13px}
+ .fare-summary,.receipt-fares{min-height:72px;padding:14px 20px}
+ .trip-route{padding:10px 20px}
+ .receipt>.stage-map{height:clamp(144px,22svh,245px)}
+ .tip-box{padding:12px 17px}
+ .tip-choices{margin-top:8px}
+ .reward-note{padding:10px 14px;font-size:14px}
+ .boarding{min-height:100dvh}
+ .boarding-details{padding:20px 14px var(--safe)}
+ .boarding-actions button{min-height:56px}
+ .plate{margin-top:5px}
+ .plate button{min-height:44px}
+ .lime-panel h1{font-size:min(9.7vw,51px)}
+ .lime-panel aside{top:18px;padding:14px 10px}
+ .lime-panel aside b{font-size:25px}
+ .drv-page{padding-bottom:var(--safe)}
+ .drv-visual{height:clamp(175px,29svh,320px)}
+ .drv-hero h1{font-size:min(11.8cqw,6.4svh)}
+ .drv-hero img{right:1%;width:50%;bottom:4%;object-position:right bottom}
+ .drv-pane{gap:10px}
+ .drv-action{font-size:18px;padding:9px 12px 9px 22px;min-height:58px}
+ .drv-request .drv-action,.drv-requests+.drv-action{background:white;box-shadow:inset 0 0 0 1px #ddd}
+ .drv-requests .drv-request:only-of-type .drv-action{background:var(--lime);box-shadow:none}
+ .drv-pane>.drive-primary{order:10}
+ .notice{bottom:calc(var(--safe) + 82px)}
+ .page{animation:none}
+}
+@media(max-width:899px) and (max-height:700px){
+ .split,.split>.sheet{gap:7px}
+ .home{--gap:6px}
+ .bottom-nav button{height:clamp(48px,9svh,63px)}
+ .timetable .auto-card{padding-block:11px;min-height:104px}
+ .sheet .primary{min-height:52px}
+ .receipt>.stage-map{height:140px}
+ .receipt .compact{min-height:55px}
+ .receipt .reward-note small{display:none}
+ .quick button{min-height:44px}
+}
+@media(max-width:899px) and (max-height:480px){
+ .home-tools{position:static}
+ .home .bottom-nav{position:sticky;bottom:var(--safe);background:white}
+}
+
+@media(max-width:899px){
+ .notice{pointer-events:none}
+ .drv-pane:has(.drv-requests)>.drv-action{background:var(--soft)}
+ .trip .stage-map>.expand{top:auto;bottom:14px;right:20px}
+ .boarding-actions button:last-child{background:var(--lime)}
+ .account-page>.primary{margin-top:auto}
+ .home .stats strong{white-space:nowrap}
+}
+@media(max-width:899px) and (max-height:680px){
+ .boarding .lime-panel{min-height:0;padding:12px 16px 4px}
+ .lime-panel h1{max-width:63%;text-wrap:balance;margin:12px 0;font-size:clamp(28px,8.8vw,40px)}
+ .lime-panel>span{font-size:12px;padding:8px 13px}
+ .lime-panel>img{height:22svh;padding:6px 0}
+ .boarding-details{gap:6px;padding-top:16px}
+ .boarding-details>a{font-size:24px}
+ .plate{padding:10px 16px}
+ .boarding-actions button{min-height:48px}
+ .timetable .auto-card{min-height:0;padding:8px 16px;gap:2px;border-radius:26px}
+ .auto-card strong{font-size:21px}
+ .auto-card b{font-size:16px}
+ .auto-card small{font-size:10.5px}
+ .auto-card img{width:19%}
+ .dots i{width:13px;height:13px}
+ .timetable .sheet{gap:6px}
+ .timetable .section-heading h1{font-size:26px}
+ .timetable .route-info,.choose .route-info{min-height:36px;padding-block:6px}
+ .timetable .cash{font-size:11px}
+ .timetable .ride-again{min-height:36px}
+ .reserve small{font-size:12px}
+ .choose .vehicle{flex-basis:104px;min-height:100px;padding:12px 17px}
+ .choose .vehicle strong{margin-top:4px}
+ .choose .vehicle>span{font-size:16px}
+ .choose .vehicle small{font-size:11px}
+ .choose .section-heading h1{font-size:27px}
+}

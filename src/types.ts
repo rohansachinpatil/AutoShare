@@ -26,6 +26,8 @@ export type Ride = {
   driver:{name:string; plate:string; location:Coordinates|null}|null
 }
 export type State = {
+  home:string
+  office:string
   offset:number
   departures:Departure[]
   storage:'local'|'postgres'|'preview'

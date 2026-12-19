@@ -183,7 +183,7 @@ function ActiveTrip({ driver, act, busy }: { driver: DriverInfo; act: Act; busy:
         <button disabled={busy} onClick={() => act('driverCancel', { id: ride.id })}>Cancel pickup</button>
       </div>
     </> : <>
-      <button className="drv-action" disabled={busy} onClick={() => act(started ? 'complete' : 'start', { id: ride.id })}>
+      <button className="drv-action drive-primary" disabled={busy} onClick={() => act(started ? 'complete' : 'start', { id: ride.id })}>
         {started ? 'Complete ride' : 'Start ride'} <span>{started ? <Check /> : <ArrowRight />}</span>
       </button>
       {!started && <>
@@ -238,7 +238,6 @@ export default function Driver({ state, act, busy, onExit }: Props) {
         driver.departure ? departure :
         setup ? <>
           <DriverForm driver={driver} busy={busy} act={act} close={close} />
-          {!driver.plate && <button className="drv-text" onClick={onExit}>Switch to rider</button>}
         </> :
         view === 'history' ? <History driver={driver} close={close} /> :
         <>

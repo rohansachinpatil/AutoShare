@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const schema = [
+  'CREATE TABLE IF NOT EXISTS autoshare_places (account TEXT PRIMARY KEY, home TEXT, office TEXT)',
   `CREATE TABLE IF NOT EXISTS autoshare_departures (
     id TEXT PRIMARY KEY, driver TEXT UNIQUE NOT NULL, pickup TEXT NOT NULL,
     destination TEXT NOT NULL, stand TEXT NOT NULL, leaves_at BIGINT NOT NULL

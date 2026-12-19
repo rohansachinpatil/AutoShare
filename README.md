@@ -13,7 +13,11 @@ npm run dev
 
 Without environment variables, choose **Open local preview**. The Vite development server stores preview data in `.data/autoshare.sqlite`. The public Vercel API requires Google sign-in. Local preview sessions and Google accounts have separate histories.
 
-To see scheduled autos, use two separate browser profiles. In one, open **Driver** (on mobile, **Settings → Drive with AutoShare**), enter driver details and go online. Choose **Post a departure**, enter a meeting point and publish. In the other, confirm the suggested Deccan Gymkhana to Pune Station route. Choose a departure and reserve a seat. The driver starts and completes the trip. If no departure is available the app offers an on-demand pickup.
+To see scheduled autos, use two separate browser profiles. In one, open **Driver** (on mobile, the auto icon in the bottom bar), enter driver details and go online. Choose **Post a departure**, enter a meeting point and publish. In the other, tap **Share an auto** on the suggested Deccan Gymkhana to Pune Station route. Choose a departure and reserve a seat. The driver starts and completes the trip. If no departure is available the app offers an on-demand pickup.
+
+## Daily route
+
+Save Home and Office in Settings. The home screen uses Pune time, weekday or weekend, and completed trips from the last 60 days. Repeated journeys near the current hour can override the default morning and evening directions. Use Edit route to change either stop before choosing a ride.
 
 ## Connect Google sign-in and Vercel
 

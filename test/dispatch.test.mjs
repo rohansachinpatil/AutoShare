@@ -226,3 +226,20 @@ test('deployed API rejects a local UUID before opening storage', async t=>{
   assert.equal(response.status,401)
   assert.equal(opened,false)
 })
+
+test('saved places are private and commute suggestions follow Pune hours and completed trips', async t=>{
+  const {act}=await setup(t)
+  const {commute}=await import('../shared/commute.js')
+  const settings={action:'profile',name:'Asha',home:from.id,office:to.id}
+  await act('a',settings)
+  await assert.rejects(act('a',{...settings,office:from.id}))
+  const state=await act('a')
+  assert.equal((await act('b')).home,'')
+  const morning=Date.parse('2026-12-16T08:00:00+05:30')
+  assert.equal(commute(state,morning).to.id,to.id)
+  assert.equal(commute(state,morning+10*3600000).to.id,from.id)
+  state.history=[1,2].map(days=>({from,to:elsewhere,createdAt:morning-days*86400000,status:'completed'}))
+  assert.equal(commute(state,morning).to.id,elsewhere.id)
+  state.history[0].status='cancelled'
+  assert.equal(commute(state,morning).to.id,to.id)
+})
