@@ -21,7 +21,7 @@ Save Home and Office in Settings. The home screen uses Pune time, weekday or wee
 
 ## Connect Google sign-in and Vercel
 
-1. In [Firebase](https://console.firebase.google.com/), register a Web app. Enable [Google in Authentication → Sign-in method](https://firebase.google.com/docs/auth/web/google-signin) and select the support email.
+1. In [Firebase](https://console.firebase.google.com/), register a Web app. Enable [Google in Authentication → Sign-in method](https://firebase.google.com/docs/auth/web/google-signin) and select the support email. Alternatively, sign in to the Firebase CLI (`npx -y firebase-tools@latest login`), select the project with `npx -y firebase-tools@latest use --add`, adjust `auth.providers.googleSignIn.supportEmail` in [firebase.json](firebase.json) if needed, and run `npx -y firebase-tools@latest deploy --only auth`.
 2. Import this repository into Vercel with the Vite preset and Node 24. In Firebase Authentication → Settings → Authorized domains, add the deployed hostname, any custom domain and localhost if using Firebase locally.
 3. Copy the web app's projectId, apiKey, authDomain and appId into the matching four `VITE_FIREBASE_*` variables listed in [.env.example](.env.example). Set these for both build and runtime. The web configuration is public. Keep server credentials out of all VITE variables.
 4. Set the server variable `DATABASE_URL` to a PostgreSQL connection string with TLS and permissions to create the AutoShare tables and indexes. Use a pooled connection for Vercel. The first API call initializes the schema. Use separate databases for preview and production.

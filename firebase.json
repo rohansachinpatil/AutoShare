@@ -1,0 +1,13 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "AutoShare",
+        "supportEmail": "rohanspatil801@gmail.com",
+        "authorizedRedirectUris": [
+          "http://localhost:5173"
+        ]
+      }
+    }
+  }
+}
