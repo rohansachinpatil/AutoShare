@@ -2,7 +2,8 @@ import {useState, useRef, useEffect} from 'react'
 import {ArrowDownUp, ArrowRight, Check, LocateFixed, MapPin, Minus, Plus, Search, X} from 'lucide-react'
 import {places} from '../shared/places.js'
 import {quote} from '../shared/fares.js'
-import type {Act,Kind,Place,Ride} from './types'
+import {Autos} from './Live'
+import type {Act,Kind,Place,Ride,State} from './types'
 import {go, Back} from './ui'
 import type {Pair} from './ui'
 import RouteMap from './RouteMap'
@@ -90,8 +91,10 @@ export function PickRoute({from,to,setFrom,setTo,history,notify}:PickerProps) {
   </main>
 }
 
-type ChooseProps=Pair&{act:Act;busy:boolean}
-export function ChooseRide({from,to,act,busy}:ChooseProps){
+type ChooseProps=Pair&{act:Act;busy:boolean;state:State}
+export function ChooseRide({from,to,act,busy,state}:ChooseProps){
+  const [other,setOther]=useState(false)
+  const listings=state.departures.filter(d=>d.from.id===from.id&&d.to.id===to.id)
   const [kind,setKind]=useState<Kind>('shared')
   const [seats,setSeats]=useState(1)
   const estimate=quote(from,to,kind,seats)
@@ -99,11 +102,13 @@ export function ChooseRide({from,to,act,busy}:ChooseProps){
   const request=async()=>{
     if(await act('request',{from,to,kind,seats}))go('ride')
   }
+  if(!other && listings.length)return <Autos {...{from,to,act,busy,seats,setSeats,listings}} offset={state.offset} other={()=>setOther(true)}/>
   return <main className="split choose">
     <section className="stage-map"><RouteMap from={from} to={to} expand/></section>
     <section className="sheet">
       <div className="section-heading"><Back onClick={()=>go('route')}/><h1 className="display">Choose<br/>your ride</h1></div>
       <button className="route-info" onClick={()=>go('route')}>{from.name}<ArrowRight size={15}/>{to.name}</button>
+      {listings.length>0?<button className="route-info" onClick={()=>setOther(false)}>View scheduled autos →</button>:<small className="cash">No scheduled autos on this route. Request a pickup below.</small>}
       <div className="seat-row"><div><b>Passengers</b><small>~{estimate.km} km · {estimate.minutes} min</small></div>
         <div className="stepper">
           <button aria-label="Fewer passengers" disabled={seats===1} onClick={()=>setSeats(s=>s-1)}><Minus size={17}/></button>
@@ -111,11 +116,11 @@ export function ChooseRide({from,to,act,busy}:ChooseProps){
           <button aria-label="More passengers" disabled={seats===3} onClick={()=>setSeats(s=>s+1)}><Plus size={17}/></button>
         </div>
       </div>
-      {(['shared','private'] as Kind[]).map(type=><button className={'vehicle '+type} key={type} aria-pressed={type===kind} onClick={()=>setKind(type)}>
+      {(['shared','private'] as Kind[]).map(type=><button className={'vehicle '+type} key={type} aria-pressed={type===kind} onClick={()=>{setOther(true);setKind(type)}}>
         <span>{type==='shared'?'Shared auto':'Private auto'}</span>
         <small>{type==='shared'?seats+' seat'+(seats===1?'':'s')+' · Same route':'Entire auto · Up to 3'}</small>
         <strong>₹{quote(from,to,type,seats).fare}</strong>
-        <img src="/auto.webp" alt=""/>
+        <img src="/auto.svg" alt=""/>
       </button>)}
       <small className="cash">Pay the driver in cash after your ride</small>
       <button className="primary" onClick={request} disabled={busy}>{busy?'Requesting…':(kind==='shared'?'Book shared':'Book private')+' — ₹'+estimate.fare}</button>

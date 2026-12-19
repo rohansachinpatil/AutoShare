@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 import type {State,Act} from './types'
 
+import {auth,logout} from './Auth'
 const key = 'auto-session'
 function makeId(){
   if (crypto.randomUUID) return crypto.randomUUID()
@@ -9,10 +10,11 @@ function makeId(){
   raw[8] = (raw[8]&63)|128
   return Array.from(raw,(n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('')
 }
-const session = localStorage.getItem(key) || makeId()
-localStorage.setItem(key,session)
+const session = auth?'':localStorage.getItem(key) || makeId()
+if(!auth)localStorage.setItem(key,session)
 
-export function useDispatch() {
+export function useDispatch(choosing:boolean) {
+  const user=auth?.currentUser
   const [state,setState] = useState<State>()
   const [busy,setBusy] = useState(false)
   const [offline,setOffline] = useState(false)
@@ -34,20 +36,23 @@ export function useDispatch() {
       setBusy(true)
     }
     try {
+      const token=user?await user.getIdToken():session
       const response = await fetch('/api/dispatch',{
         method: action?'POST':'GET',
-        headers: {Authorization:'Bearer '+session, ...(action?{'Content-Type':'application/json'}:{})},
+        headers: {Authorization:'Bearer '+token, ...(action?{'Content-Type':'application/json'}:{})},
         body:action?JSON.stringify({action,...payload}):undefined,
         signal:AbortSignal.timeout(15000), cache:'no-store'
       })
       const json=await response.json()
+      if(response.status===401 && user && user===auth?.currentUser){await logout();return false}
       if(!response.ok || !json.driver) {
         if(response.status>=500||!action) throw Error()
+        if(response.status===409)window.dispatchEvent(new Event('rides-changed'))
         notify(json.error || 'Could not save. Please try again.')
         return false
       }
       if(id===revision.current) {
-        setState(json)
+        setState({...json,offset:Date.now()-json.now})
         setOffline(false)
       }
       return true
@@ -61,8 +66,8 @@ export function useDispatch() {
         locked.current=false
       }
     }
-  },[notify])
-  const frequency=state?.ride || state?.driver.online?3000:20000
+  },[notify,user])
+  const frequency=choosing || state?.ride || state?.driver.online?3000:20000
   useEffect(()=>{
     let stopped=false
     let timeout:number
@@ -72,10 +77,13 @@ export function useDispatch() {
     }
     const resume=()=>{if(!document.hidden) void request()}
     void poll()
+    const changed=()=>{void Promise.resolve().then(resume)}
+    window.addEventListener('rides-changed',changed)
     document.addEventListener('visibilitychange',resume)
     return ()=>{
       stopped=true
       clearTimeout(timeout)
+      window.removeEventListener('rides-changed',changed)
       document.removeEventListener('visibilitychange',resume)
     }
   },[frequency,request])

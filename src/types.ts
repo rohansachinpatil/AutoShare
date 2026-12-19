@@ -1,7 +1,12 @@
 export type Place = { id:string; name:string; lat:number; lng:number }
 export type Coordinates = { lat:number; lng:number; at:number }
 export type Kind = 'shared' | 'private'
+export type Departure = {
+  id:string; from:Place; to:Place; filled:number; capacity:number
+  leavesAt:number; stand:string; plate:string
+}
 export type Ride = {
+  departure?:Departure
   id:string
   from:Place
   to:Place
@@ -21,6 +26,8 @@ export type Ride = {
   driver:{name:string; plate:string; location:Coordinates|null}|null
 }
 export type State = {
+  offset:number
+  departures:Departure[]
   storage:'local'|'postgres'|'preview'
   name:string
   points:number
@@ -28,6 +35,8 @@ export type State = {
   ride:Ride|null
   history:Ride[]
   driver:{
+    approved:boolean
+    departure:Departure|null
     name:string
     plate:string
     online:boolean

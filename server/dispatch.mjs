@@ -63,12 +63,33 @@ async function requestsFor(query, pool) {
   return rows.map(row => publicRide({ ...row, rider_name: row.rider_name.split(' ')[0] }))
 }
 
-async function state(query, account, storage) {
+async function departures(query) {
+  const rows = await query(`SELECT d.*, p.plate, p.driver_name,
+    (SELECT coalesce(sum(seats),0) FROM autoshare_rides r
+       WHERE r.driver=d.driver AND r.status='accepted') AS filled
+    FROM autoshare_departures d JOIN autoshare_profiles p ON p.account=d.driver
+    WHERE p.online=1 AND (d.leaves_at>? OR EXISTS
+      (SELECT 1 FROM autoshare_rides r WHERE r.driver=d.driver AND r.status='accepted'))
+    ORDER BY d.leaves_at`, [Date.now()])
+  return rows.map(row => ({
+    owner:row.driver, id:row.id, from:stops.get(row.pickup), to:stops.get(row.destination),
+    stand:row.stand, plate:row.plate, name:row.driver_name, capacity:3,
+    filled:Number(row.filled), leavesAt:Number(row.leaves_at)
+  }))
+}
+const visible = ({owner, name, ...details}) => details
+const open = d => d.leavesAt>Date.now() && d.filled<d.capacity
+
+async function state(query, account, storage, identity) {
   const [profile] = await query('SELECT * FROM autoshare_profiles WHERE account = ?', [account])
-  const user = profile ?? emptyProfile
+  const user = profile ?? {...emptyProfile, name:identity?.name || 'Alex'}
+  const all = await departures(query)
+  const own = all.find(d=>d.owner===account && (d.filled || open(d)))
   const result = {
     storage, name: user.name, points: 0, completedCount: 0, ride: null, history: [],
+    departures:all.filter(d=>open(d)&&d.owner!==account).map(visible),
     driver: {
+      approved: !identity || !!identity.plate, departure:own ? visible(own) : null,
       name: user.driver_name, plate: user.plate, online: Boolean(user.online),
       location: locationOf(user), requests: [], rides: [], history: [], completedCount: 0, earnings: 0,
     },
@@ -93,12 +114,14 @@ async function state(query, account, storage) {
   result.completedCount = Number(totals.trips)
   result.points = 20 * result.completedCount
   result.ride = current ? publicRide(current) : null
+  const trip = current?.status==='accepted' && all.find(d=>d.owner===current.driver)
+  if(trip) result.ride.departure=visible(trip)
   result.history = passenger.filter(r => !ongoing(r)).slice(0, 100).map(publicRide)
   result.driver.completedCount = Number(totals.bookings)
   result.driver.earnings = Number(totals.earnings)
   result.driver.rides = pool.map(row => publicRide({ ...row, ...result.driver.location, located_at: user.located_at }))
   result.driver.history = driving.filter(r => !ongoing(r)).slice(0, 100).map(publicRide)
-  if (user.online) result.driver.requests = await requestsFor(query, pool)
+  if (user.online && !own && (!identity || identity.plate===user.plate)) result.driver.requests = await requestsFor(query, pool)
   return result
 }
 
@@ -108,16 +131,41 @@ const driverPool = (query, account) => query(`SELECT * FROM autoshare_rides
 const clearLocation = (query, account) => query(`UPDATE autoshare_profiles
   SET lat = NULL, lng = NULL, located_at = NULL WHERE account = ?`, [account])
 
-async function mutate(query, account, body) {
+async function mutate(query, account, body, identity) {
   const { action, id } = body
   const now = Date.now()
-  await query('INSERT INTO autoshare_profiles(account) VALUES (?) ON CONFLICT (account) DO NOTHING', [account])
+  await query('INSERT INTO autoshare_profiles(account,name) VALUES (?,?) ON CONFLICT (account) DO NOTHING', [account,identity?.name||'Alex'])
+  const [profile] = await query('SELECT * FROM autoshare_profiles WHERE account = ?', [account])
+  const pool = await driverPool(query,account)
+  const [listing] = await query('SELECT * FROM autoshare_departures WHERE driver=?',[account])
+  const posting=listing && (Number(listing.leaves_at)>now || pool.length)
+  const close=()=>query('DELETE FROM autoshare_departures WHERE driver=?',[account])
+  if(listing && !posting) await close()
+  if(identity && ['driver','publish','accept'].includes(action)) {
+    const plate=action==='driver'?String(body.plate).trim().toUpperCase():profile.plate
+    validate(identity.plate && plate===identity.plate, 'This account and registration need driver approval.',403)
+  }
+  if(action==='publish' || action==='withdraw'){
+    validate(profile.online && !pool.length,'Finish your current trip first.',409)
+    if(action==='withdraw') {
+      validate(listing?.id===id,'Departure already closed.',409)
+      return close()
+    }
+    const from=stops.get(body.from?.id), to=stops.get(body.to?.id)
+    validate(!posting && from && to && from!==to && [5,10,15,20].includes(body.wait),'Choose a route and departure time.')
+    const stand=cleanName(body.stand)
+    const [active]=await query("SELECT id FROM autoshare_rides WHERE rider=? AND status IN ('requested','accepted','started')",[account])
+    validate(!active,'Finish your passenger trip first.',409)
+    return query('INSERT INTO autoshare_departures(id,driver,pickup,destination,stand,leaves_at) VALUES(?,?,?,?,?,?)',
+      [randomUUID(),account,from.id,to.id,stand,now+body.wait*60000])
+  }
 
   if (action === 'profile') {
     return query('UPDATE autoshare_profiles SET name = ? WHERE account = ?', [cleanName(body.name), account])
   }
 
   if (action === 'driver') {
+    validate(!posting,'Close your departure first.',409)
     const name = cleanName(body.name)
     const plate = typeof body.plate === 'string' ? body.plate.trim().toUpperCase() : ''
     validate(/^[A-Z0-9 -]{4,16}$/.test(plate) && /[0-9]/.test(plate), 'Enter a valid registration number.')
@@ -137,8 +185,8 @@ async function mutate(query, account, body) {
       [lat, lng, now, account])
   }
 
-  const [profile] = await query('SELECT * FROM autoshare_profiles WHERE account = ?', [account])
   if (action === 'request') {
+    validate(!posting && !pool.length,'Finish driving first.',409)
     const from = stops.get(body.from?.id)
     const to = stops.get(body.to?.id)
     const { kind, seats } = body
@@ -149,6 +197,17 @@ async function mutate(query, account, body) {
       WHERE rider = ? AND status IN ('requested','accepted','started')`, [account])
     validate(!active.length, 'You already have an active ride.', 409)
     const { fare, km, minutes } = quote(from, to, kind, seats)
+    if(body.departureId!==undefined){
+      const d=(await departures(query)).find(item=>item.id===body.departureId)
+      validate(d && open(d) && d.owner!==account && d.from===from && d.to===to &&
+        kind==='shared' && d.filled+seats<=d.capacity,'Seats no longer available. Choose another auto.',409)
+      const total=quote(from,to,kind,seats,d.filled).fare
+      validate(body.expectedFare===total,'The fare changed. Review the new price and book again.',409)
+      return query(`INSERT INTO autoshare_rides
+        (id,rider,rider_name,pickup,destination,kind,seats,fare,km,minutes,status,created_at,driver,driver_name,plate,accepted_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,'accepted',?,?,?,?,?)`,
+        [randomUUID(),account,profile.name,from.id,to.id,kind,seats,total,km,minutes,now,d.owner,d.name,d.plate,now])
+    }
     return query(`INSERT INTO autoshare_rides
       (id, rider, rider_name, pickup, destination, kind, seats, fare, km, minutes, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?)`,
@@ -173,8 +232,12 @@ async function mutate(query, account, body) {
     return
   }
 
-  const pool = await driverPool(query, account)
   if (action === 'accept') {
+    validate(!posting,'Close your departure first.',409)
+    if(identity){
+      const [active]=await query("SELECT id FROM autoshare_rides WHERE rider=? AND status IN ('requested','accepted','started')",[account])
+      validate(!active,'Finish your passenger trip first.',409)
+    }
     validate(profile.online, 'Go online to accept a request.', 409)
     validate(ride.status === 'requested', 'That request is no longer available.', 409)
     validate(!pool.length || (canPool(pool) && ride.kind === 'shared' &&
@@ -191,12 +254,13 @@ async function mutate(query, account, body) {
   const status = action === 'start' ? 'started' : action === 'complete' ? 'completed' : 'cancelled'
   await query(`UPDATE autoshare_rides SET status = ?, ${status}_at = ? WHERE driver = ? AND status = ?`,
     [status, now, account, required])
+  if (listing) await close()
   if (status !== 'started') await clearLocation(query, account)
 }
 
-export function dispatch(store, account, body) {
+export function dispatch(store, account, body, identity) {
   return store.transaction(body !== undefined, async query => {
-    if (body !== undefined) await mutate(query, account, body)
-    return state(query, account, store.storage)
+    if (body !== undefined) await mutate(query, account, body, identity)
+    return state(query, account, store.storage, identity)
   })
 }

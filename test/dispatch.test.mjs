@@ -139,7 +139,7 @@ test('private bookings can run in one browser, never pool and never leak GPS to 
 
 test('HTTP adapter rejects invalid sessions and malformed inputs without creating rides', async t => {
   const { store } = await setup(t)
-  const server = createServer(createHandler(() => store))
+  const server = createServer(createHandler(() => store, true))
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => server.close())
@@ -173,4 +173,56 @@ test('local SQLite resumes the latest trip after a restart', async t => {
   const restored = await openStore(options)
   assert.deepEqual(await dispatch(restored, 'me'), booking)
   await restored.close()
+})
+
+test('departures enforce driver approval, seat limits, ownership and closing', async t=>{
+  const {store,act}=await setup(t)
+  await assert.rejects(dispatch(store,'unapproved',register,{name:'User'}),/approval/)
+  await dispatch(store,'driver',register,{name:'User',plate:register.plate})
+  const listing=await act('driver',{action:'publish',from,to,wait:5,stand:'Stand 2'})
+  const id=listing.driver.departure.id
+  const base=quote(from,to,'shared',1).fare
+  const join={...request,departureId:id,seats:2,expectedFare:base*2}
+  assert.equal((await act('a')).departures[0].filled,0)
+  await assert.rejects(act('driver',join))
+  await assert.rejects(act('a',{...join,to:elsewhere}))
+  const results=await Promise.allSettled(['a','b'].map(r=>act(r,join)))
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1)
+  const rider=results[0].status==='fulfilled'?'a':'b'
+  const {ride}=await act(rider)
+  assert.equal(ride.departure.filled,2)
+  await assert.rejects(act('driver',{action:'withdraw',id}))
+  await assert.rejects(act('c',{...join,seats:1,expectedFare:base}),/fare changed/)
+  const last=await act('c',{...join,seats:1,expectedFare:base+2})
+  assert.equal(last.ride.fare,base+2)
+  assert.equal((await act(rider)).ride.fare,base*2)
+  assert.equal(quote(from,to,'shared',1,1).fare,base+1)
+  assert.equal((await act(rider)).ride.departure.filled,3)
+  assert.equal((await act('d')).departures.length,0)
+  await act('c',{action:'cancel',id:last.ride.id})
+  assert.equal((await act('d')).departures[0].filled,2)
+  await store.transaction(true,q=>q('UPDATE autoshare_departures SET leaves_at=1'))
+  await assert.rejects(act('d',{...join,seats:1}))
+  await act('driver',{action:'start',id:ride.id})
+  assert.equal((await act(rider)).ride.status,'started')
+  await act('driver',{action:'complete',id:ride.id})
+  assert.equal((await act('driver')).driver.departure,null)
+})
+
+test('deployed API rejects a local UUID before opening storage', async t=>{
+  const old=process.env.VITE_FIREBASE_PROJECT_ID
+  process.env.VITE_FIREBASE_PROJECT_ID='demo-autoshare'
+  t.after(()=>{
+    if(old===undefined)delete process.env.VITE_FIREBASE_PROJECT_ID
+    else process.env.VITE_FIREBASE_PROJECT_ID=old
+  })
+  let opened=false
+  const server=createServer(createHandler(()=>{opened=true}))
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  const url='http://127.0.0.1:'+server.address().port+'/api/dispatch'
+  const response=await fetch(url,{headers:{authorization:'Bearer '+randomUUID()}})
+  assert.equal(response.status,401)
+  assert.equal(opened,false)
 })

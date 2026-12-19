@@ -2,6 +2,10 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const schema = [
+  `CREATE TABLE IF NOT EXISTS autoshare_departures (
+    id TEXT PRIMARY KEY, driver TEXT UNIQUE NOT NULL, pickup TEXT NOT NULL,
+    destination TEXT NOT NULL, stand TEXT NOT NULL, leaves_at BIGINT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS autoshare_profiles (
     account TEXT PRIMARY KEY,
     name TEXT NOT NULL DEFAULT 'Alex',
@@ -87,6 +91,7 @@ export function openStore({ url, filename = ':memory:' } = {}) {
 
 let pending
 export function getStore() {
+  if (process.env.VERCEL && !process.env.DATABASE_URL) throw new Error('PostgreSQL required')
   pending ??= openStore({
     url: process.env.DATABASE_URL,
     filename: process.env.VERCEL ? ':memory:' : join(process.cwd(), '.data', 'autoshare.sqlite'),

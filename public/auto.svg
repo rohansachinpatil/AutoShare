@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 166" fill="none" role="img" aria-label="Auto rickshaw">
+  <defs>
+    <g id="wheel">
+      <circle r="23" fill="#20202b"/>
+      <circle r="15.5" fill="#424151"/>
+      <circle r="10" fill="#e0e2da"/>
+      <circle r="4" fill="#757580"/>
+    </g>
+  </defs>
+  <path fill="#292839" d="M27 111h178v25H22z"/>
+  <path fill="#14483e" d="M50 13h128q27 0 27 30v70H59L21 97z"/>
+  <path fill="#b5dfdc" d="M52 19h15v51H33z"/>
+  <path fill="#689eab" d="M53 20h7L48 70H33z"/>
+  <path fill="#f5fff1" fill-opacity=".7" d="M57 24h5L45 63h-5z"/>
+  <path fill="#111c28" d="M73 18h100v94H73z"/>
+  <path fill="#80b8b4" d="M79 22h36v46H79zm47 0h42v48h-42z"/>
+  <path fill="#d7efe1" fill-opacity=".6" d="M98 22h10L84 68h-5V58zm47 0h14l-26 48h-7V57z"/>
+  <path fill="#353444" d="M79 87h29q6 0 6 6v16H79zm61-1h24V67q0-7 7-7h6v50h-44V93q0-7 7-7Z"/>
+  <path fill="#87624f" d="M80 83h27q8 0 8 9H80zm59-1h22V65q0-6 7-6h7v32h-44q0-9 8-9Z"/>
+  <path fill="#ffbf22" d="M64 14h12v90H64zm53 2h8v94h-8zm54-2h13v98h-13z"/>
+  <path fill="#fed03a" d="M43 6h133q33 0 33 34v37h-28V31q0-9-9-9H32q1-16 11-16Z"/>
+  <path fill="#eca419" d="M175 6q34 0 34 34v37h-10V39q0-22-24-33Z"/>
+  <path fill="#158364" d="M26 67h50v43h99V67h34v54q0 9-10 9h-5a29 29 0 0 0-56 0H69a29 29 0 0 0-55 0H7q0-15 10-23l4-30q1-10 5-10Z"/>
+  <path fill="#1ba779" d="M27 69h36v32H18l3-24q1-8 6-8Zm150 0h22v32h-22z"/>
+  <path fill="#106451" d="M68 120h72l-3 10H69zm130-51h11v50q0 11-11 11h-4l-4-10h8z"/>
+  <path stroke="#212637" stroke-width="5" stroke-linecap="round" d="M39 72 27 53H16"/>
+  <rect x="10" y="43" width="12" height="21" rx="6" fill="#353443"/>
+  <rect x="17" y="80" width="12" height="17" rx="5" fill="#fff5c8"/>
+  <rect x="202" y="83" width="9" height="19" rx="3" fill="#ff6048"/>
+  <use href="#wheel" x="41" y="136"/>
+  <use href="#wheel" x="166" y="136"/>
+  <path fill="#126d58" d="M5 128a37 37 0 0 1 71 0Z"/>
+  <path fill="#38bc89" d="M5 128q10-30 36-27-16 3-24 27Z"/>
+  <path fill="#ffcd33" d="M81 113h48v4H81z"/>
+</svg>

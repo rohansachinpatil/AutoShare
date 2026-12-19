@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, LocateFixed, Navigation, Pencil, UserRound } from 'lucide-react'
+import {Publish} from './Live'
 import RouteMap from './RouteMap'
 import type { Act, Ride, State } from './types'
 import './driver.css'
@@ -217,6 +218,8 @@ export default function Driver({ state, act, busy, onExit }: Props) {
     const timer = window.setTimeout(() => setUpdate(''), 4500)
     return () => window.clearTimeout(timer)
   }, [update])
+  if(!driver.approved && !active)return <main className="account-page"><h1 className="display">Driver approval needed</h1><p>Ask AutoShare to approve your Google account and auto registration before going online.</p><button className="primary" onClick={onExit}>Back to rider</button></main>
+  const departure=<Publish act={act} busy={busy} offset={state.offset} departure={driver.departure}/>
   return <main className="drv-page">
     {active ? <div className="drv-visual drv-map">
       <RouteMap expand from={active.from} to={active.to} location={driver.location} />
@@ -227,11 +230,12 @@ export default function Driver({ state, act, busy, onExit }: Props) {
     </div> : <div className={`drv-visual drv-hero ${setup || driver.online ? 'drv-bright' : ''}`}>
       <h1>{setup ? <>Drive with<br />AutoShare</> : view === 'history' ? <>Your<br />earnings</> :
         <>You’re<br />{driver.online ? 'online' : 'offline'}</>}</h1>
-      <img src="/auto.webp" alt="" />
+      <img src="/auto.svg" alt="" />
     </div>}
     <div className="drv-pane">
       {update && <div className="notice drv-update" role="status">{update}</div>}
-      {active ? <ActiveTrip driver={driver} busy={busy} act={act} /> :
+      {active ? <>{driver.departure && departure}<ActiveTrip driver={driver} busy={busy} act={act} /></> :
+        driver.departure ? departure :
         setup ? <>
           <DriverForm driver={driver} busy={busy} act={act} close={close} />
           {!driver.plate && <button className="drv-text" onClick={onExit}>Switch to rider</button>}
@@ -246,6 +250,7 @@ export default function Driver({ state, act, busy, onExit }: Props) {
             {driver.online && <button className="drv-off" disabled={busy}
               onClick={() => act('driver', { name: driver.name, plate: driver.plate, online: false })}>Go offline</button>}
           </div>
+          {driver.online && departure}
           {driver.online ? <Requests requests={driver.requests} act={act} busy={busy} /> :
             <button className="drv-action" disabled={busy}
               onClick={() => act('driver', { name: driver.name, plate: driver.plate, online: true })}>

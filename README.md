@@ -1,49 +1,41 @@
 # AutoShare
 
-Mobile-first shared auto-rickshaw booking for Pune, with a driver view and a responsive desktop layout.
+AutoShare matches passengers and auto drivers between 24 Pune stops. Drivers can publish a departure with a pickup stand, accept pickup requests, share location during an active trip and record cash fares. Riders can also request a private auto.
 
-## Run locally
+## Local preview
 
-Install Node.js 24, then run:
+Use Node 24.12 or newer within the Node 24 release line. Run these commands in the repository root.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local Vite URL. Ride data is stored in `.data/autoshare.sqlite` and survives server restarts. The API and UI use the same local server.
+Without environment variables, choose **Open local preview**. The Vite development server stores preview data in `.data/autoshare.sqlite`. The public Vercel API requires Google sign-in. Local preview sessions and Google accounts have separate histories.
 
-## Deploy to Vercel
+To see scheduled autos, use two separate browser profiles. In one, open **Driver** (on mobile, **Settings → Drive with AutoShare**), enter driver details and go online. Choose **Post a departure**, enter a meeting point and publish. In the other, confirm the suggested Deccan Gymkhana to Pune Station route. Choose a departure and reserve a seat. The driver starts and completes the trip. If no departure is available the app offers an on-demand pickup.
 
-Import this repository into Vercel. The Vite frontend and `/api/dispatch` function are ready to build with Node.js 24.
+## Connect Google sign-in and Vercel
 
-Add a PostgreSQL connection string as the `DATABASE_URL` environment variable in Vercel. The function creates its tables automatically on the first request. PostgreSQL is needed for ride data to persist across Vercel function instances. Without it, Vercel runs in temporary preview storage.
+1. In [Firebase](https://console.firebase.google.com/), register a Web app. Enable [Google in Authentication → Sign-in method](https://firebase.google.com/docs/auth/web/google-signin) and select the support email.
+2. Import this repository into Vercel with the Vite preset and Node 24. In Firebase Authentication → Settings → Authorized domains, add the deployed hostname, any custom domain and localhost if using Firebase locally.
+3. Copy the web app's projectId, apiKey, authDomain and appId into the matching four `VITE_FIREBASE_*` variables listed in [.env.example](.env.example). Set these for both build and runtime. The web configuration is public. Keep server credentials out of all VITE variables.
+4. Set the server variable `DATABASE_URL` to a PostgreSQL connection string with TLS and permissions to create the AutoShare tables and indexes. Use a pooled connection for Vercel. The first API call initializes the schema. Use separate databases for preview and production.
+5. After a driver signs in, verify their details and copy their UID from Firebase Authentication → Users. Set the server variable `APPROVED_DRIVERS` to a JSON object mapping each approved UID to its registration, for example `{"exampleUID":"MH 12 AB 1234"}`. The driver enters the same plate including spaces. An empty object allows rider access only. Changes to Vercel environment variables require redeployment.
+6. Deploy, sign in with a real Google account and check a booking with an approved driver on the deployed domain. For local integration, use a gitignored `.env.local` and restart Vite. A production build with no Firebase configuration shows sign-in unavailable.
 
-Location sharing only starts when a driver enables it for an accepted ride. Browsers require a secure connection, which Vercel provides.
+The API [verifies Firebase ID tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens) against the configured project and requires a verified Google identity. It derives the account from the Firebase UID. No service account key is required for this token check. Sign out in Settings. Driver GPS is optional, needs HTTPS or localhost and expires after 45 seconds without updates.
 
-## What's included
+## Fares and availability
 
-- Rider booking for one to three shared seats, or a private auto
-- A Pune stop picker, route previews, distance and fare estimates
-- Driver registration, ride requests, shared route pooling and completion
-- Optional live driver location, cash tips, trip history and ride points
-- Anonymous browser sessions. Each browser keeps its session on that device
-- Local SQLite and Vercel PostgreSQL storage
+The capacity is three. A scheduled auto charges the shared base fare per passenger plus ₹1 for each seat already taken before the booking. If the base is ₹32, three vacant seats cost ₹32 each, two cost ₹33 each and the final seat costs ₹34. Everyone on a single reservation gets the same unit price. The API checks the selected total and capacity in one transaction. A price change requires a new confirmation. Existing bookings keep their price. Cancellations restore seats until the deadline.
 
-Fare and time figures are estimates from the included Pune road network. They do not use live traffic or include tolls. Payment is collected in cash. There is no payment gateway, rider login, identity verification, or SMS notification service in this version.
+The timer closes reservations at the scheduled time. The driver confirms the actual start. The Share arrival action shares trip details and an estimated arrival using the device share sheet or clipboard. It does not share a GPS link.
 
-## Verify and build
+On-demand shared rides use the base fare because no auto has been assigned at booking. Private bookings pay a flat fare for the vehicle. [Pricing](shared/fares.js) uses estimated routes. The rates are sample values for the pilot. Payment and optional tips are in cash. Points track rides only.
 
-```sh
-npm test
-npm run build
-npm run preview
-```
+## Verification
 
-## API
+Run `npm test` and `npm run build`. To exercise PostgreSQL, set `AUTOSHARE_TEST_DATABASE_URL` to a test database with permission to create temporary schemas. The tests default to isolated SQLite. A real Google popup and hosted deployment require the configuration above.
 
-`GET /api/dispatch` returns rider, driver, and trip state. Use a random UUID as a browser session token in `Authorization: Bearer <uuid>`. `POST /api/dispatch` accepts JSON actions for `profile`, `request`, `cancel`, `tip`, `driver`, `location`, `accept`, `start`, `complete`, and `driverCancel`. The backend validates stops, seats, fares, trip status, GPS coordinates and matching shared routes.
-
-## Map data and art
-
-OpenStreetMap road data is licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) and attributed in the app. The source extract, update script, route-estimate limits, typefaces and generated image prompts are documented in [docs/ASSETS.md](docs/ASSETS.md).
+Road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. See [assets and map updates](docs/ASSETS.md) for routing limitations, fonts and artwork.

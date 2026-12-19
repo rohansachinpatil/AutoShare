@@ -27,13 +27,7 @@ Vite self-hosts [Urbanist](https://github.com/coreyhu/Urbanist) and [Inter](http
 
 ## Images
 
-Both WebP assets were generated with built-in ImageGen using the prompts below.
-
-### [public/auto.webp](../public/auto.webp) · 768 × 512 · transparent
-
-```text
-Use case: product-mockup. Asset type: transparent cutout for a premium ride booking web app's vehicle catalog. A single modern but authentic Mumbai Indian auto rickshaw, its front facing LEFT. Mostly exact side profile with a very slight front three-quarter angle so a sliver of the front windshield and headlamp face are visible. Level camera at mid-vehicle height, long lens, no exaggerated foreshortening. The iconic compact, rounded three-wheeled Indian taxi silhouette with a bright taxi yellow canvas canopy and matching yellow upper cowl, satin jet-black lower body and front fender, open passenger doorway with a neat dark bench seat, black tires with polished silver rims, chrome trim, realistic lights. Photorealistic high-end automotive studio catalog shot, large diffused light and crisp edge reflections so the black body is legible on either black or white. Full vehicle centered, all edges and wheels inside frame, fill the landscape frame tightly. Genuine transparent background extending through openings, no floor, no cast shadow, no scenery, no people, no text, no brands, no numbers, no watermark. One vehicle only.
-```
+The rickshaw is an original vector illustration in [auto.svg](../public/auto.svg). The local preview avatar was generated with built-in ImageGen using the prompt below.
 
 ### [public/alex.webp](../public/alex.webp) · 256 × 256 · sample avatar
 

@@ -5,6 +5,7 @@
   --muted:#686868;
   --display:'Urbanist Variable',sans-serif;
   --header-h:72px;
+  --row:clamp(56px,15vw,82px);
   --pad:clamp(10px,3vw,18px);
   --gap:clamp(6px,1.6vw,9px);
   font-family:'Inter Variable',Arial,sans-serif;

@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import {ArrowRight,Check,Clock3,MapPin,Navigation,Star,UserRound} from 'lucide-react'
 import {Back,Navigation as BottomNav,go} from './ui'
 import type {Act,Ride} from './types'
+import {Boarding} from './Live'
 import RouteMap from './RouteMap'
 
 const cash=(n:number)=>'₹'+n.toLocaleString('en-IN')
@@ -12,12 +13,13 @@ function Route({ride}:{ride:Ride}) {
    <div><i/><span><small>Drop-off</small>{ride.to.name}</span></div>
  </div>
 }
-export function Trip({ride,act,busy}:Props){
+export function Trip({ride,act,busy,offset}:Props&{offset:number}){
  const [cancel,setCancel]=useState(false)
  const [expanded,setExpanded]=useState(false)
  const started=ride.status==='started'
  const accepted=ride.status==='accepted'
  useEffect(()=>{window.scrollTo(0,0)},[ride.status])
+ if(ride.departure && accepted)return <Boarding {...{ride,act,busy,offset}} departure={ride.departure}/>
  return <main className="split trip">
    <section className="stage-map">
      <RouteMap from={ride.from} to={ride.to} location={ride.driver?.location} expand/>
@@ -30,7 +32,7 @@ export function Trip({ride,act,busy}:Props){
      </div>
      <h1 className="display trip-title">{started?'You’re on your way.':accepted?'Your auto is on its way.':'Finding an auto.'}</h1>
      <div className="driver-info">
-       <img src="/auto.webp" alt="" />
+       <img src="/auto.svg" alt="" />
        <div>{ride.driver?<><strong>{ride.driver.name}</strong><small>{ride.driver.plate} · Auto rickshaw</small></>:<><strong>Looking for a driver</strong><small>This usually takes a moment</small></>}</div>
        {ride.driver&&<span className="driver-badge"><Check size={18}/></span>}
      </div>
@@ -44,7 +46,7 @@ export function Trip({ride,act,busy}:Props){
        <span><strong>{cash(ride.fare)}</strong><small>Cash fare</small></span>
        <ArrowRight/>
      </button>
-     {expanded&&<RouteMap from={ride.from} to={ride.to} location={ride.driver?.location}/>}
+     {expanded&&<div className="stage-map"><RouteMap expand from={ride.from} to={ride.to} location={ride.driver?.location}/></div>}
      {cancel?<div className="cancel-confirm"><p>Cancel this ride request?</p>
        <button onClick={()=>setCancel(false)}>Keep ride</button>
        <button disabled={busy} onClick={async()=>{if(await act('cancel',{id:ride.id}))go('home')}}>Yes, cancel</button>
@@ -63,7 +65,7 @@ export function Receipt({ride,act,busy,close,choose,historic}:Props&{close:()=>v
  const done=ride.status==='completed'
  const [tip,setTip]=useState(ride.tip)
  useEffect(()=>{setTip(ride.tip)},[ride.tip,ride.id])
- const addTip=async(amount:number)=>{setTip(amount);await act('tip',{id:ride.id,tip:amount})}
+ const addTip=async(amount:number)=>{if(await act('tip',{id:ride.id,tip:amount}))setTip(amount)}
  return <main className="split receipt">
    <section className="stage-map"><RouteMap from={ride.from} to={ride.to}/><Back onClick={close}/></section>
    <section className="sheet">
@@ -72,7 +74,7 @@ export function Receipt({ride,act,busy,close,choose,historic}:Props&{close:()=>v
      <p className="ride-caption">{done?'Hope you had a smooth ride.':ride.status==='cancelled'?'Your ride has been cancelled.':'Trip details'}</p>
      <div className="fare-summary receipt-fares">
        <span><strong>{ride.km} km</strong><small>Distance</small></span>
-       <span><strong>{cash(ride.fare)}</strong><small>{ride.kind==='shared'?'Your fare':'Cash fare'}</small></span>
+       <span><strong>{cash(done?ride.fare+tip:0)}</strong><small>{!done?'No charge':tip?'Total with tip':ride.kind==='shared'?'Your fare':'Cash fare'}</small></span>
      </div>
      <Route ride={ride}/>
      {ride.driver&&<div className="driver-info compact"><div className="driver-badge"><UserRound size={19}/></div>

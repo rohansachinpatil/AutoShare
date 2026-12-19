@@ -13,12 +13,14 @@ import Driver from './Driver'
 import {PickRoute,ChooseRide} from './Booking'
 import {Trip,Receipt} from './Trip'
 import Account from './Account'
+import {AuthGate,logout} from './Auth'
+import './live.css'
 
 const pageFromHash=()=>window.location.hash.slice(1)||'home'
 const place=(key:string,base:Place)=>places.find(p=>p.id===localStorage.getItem(key))||base
 function App(){
   const [page,setPage]=useState(pageFromHash)
-  const {state,act,busy,offline,notice,notify,refresh}=useDispatch()
+  const {state,act,busy,offline,notice,notify,refresh}=useDispatch(page==='choose')
   const [from,setFrom]=useState(()=>place('pickup',places[0]))
   const [to,setTo]=useState<Place>()
   const [selected,setSelected]=useState<string>()
@@ -32,7 +34,7 @@ function App(){
   const completed=latest?.status==='completed'?latest:undefined
   const unseen=completed&&completed.id!==localStorage.getItem('last-receipt')
   const receipt=state?.history.find(r=>r.id===selected)
-  const activePage=page==='driver'?'driver':unseen && ['ride','home','choose'].includes(page)?'receipt':
+  const activePage=page==='driver'?'driver':!current && unseen && ['ride','home','choose'].includes(page)?'receipt':
     current && ['route','choose'].includes(page)?'ride':page
   const leave=()=>{
     if(completed) localStorage.setItem('last-receipt',completed.id)
@@ -50,20 +52,20 @@ function App(){
   const lastTrip=state?.history.find(r=>r.status==='completed')
   const suggestion=lastTrip || {from:places[0],to:places[1]}
   const view=()=>{
-    if(!state) return <div className="loading"><img src="/icon.svg" alt="AutoShare"/>{offline?<button className="primary" onClick={refresh}>Retry connection</button>:'Connecting…'}</div>
+    if(!state) return <div className="loading"><img src="/icon.svg" alt="AutoShare"/>{offline?<><button className="primary" onClick={refresh}>Retry connection</button><button onClick={logout}>Sign out</button></>:'Connecting…'}</div>
     switch(activePage){
       case 'driver':return <Driver state={state} act={act} busy={busy} onExit={()=>go('home')}/>
       case 'history':case 'settings':case 'rewards':return <Account key={activePage} state={state} page={activePage} {...accountProps}
         select={(ride:Ride)=>{setSelected(ride.id);go('detail')}} choose={choose}/>
       case 'route':case 'choose':
-        if(activePage==='choose'&&to&&from.id!==to.id)return <ChooseRide from={from} to={to} {...accountProps}/>
+        if(activePage==='choose'&&to&&from.id!==to.id)return <ChooseRide state={state} from={from} to={to} {...accountProps}/>
         return <PickRoute {...{from,to,setFrom,setTo,notify}} history={state.history} />
-      case 'ride':if(current)return <Trip key={current.id} ride={current} {...accountProps}/>
+      case 'ride':if(current)return <Trip offset={state.offset} key={current.id} ride={current} {...accountProps}/>
         if(latest?.status==='cancelled')return <Receipt ride={latest} {...accountProps} close={leave} choose={choose}/>
         break
       case 'detail':if(receipt)return <Receipt key={receipt.id} ride={receipt} {...accountProps} close={()=>go('history')} choose={current?undefined:choose} historic/>
         break
-      case 'receipt':if(completed)return <Receipt key={completed.id} ride={completed} {...accountProps} close={leave} />
+      case 'receipt':if(completed)return <Receipt key={completed.id} ride={completed} {...accountProps} close={leave} choose={choose} />
     }
     return <Home state={state} suggestion={suggestion} choose={choose}/>
   }
@@ -76,4 +78,4 @@ function App(){
     {state?.storage==='preview'&&<footer className="preview">Preview · Ride data is temporary</footer>}
   </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<AuthGate><App/></AuthGate>)

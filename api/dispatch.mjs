@@ -33,7 +33,25 @@ async function readBody(req) {
   }
 }
 
-export function createHandler(loadStore) {
+async function googleIdentity(header) {
+  const projectId=process.env.VITE_FIREBASE_PROJECT_ID
+  if(!projectId || process.env.FIREBASE_AUTH_EMULATOR_HOST)
+    throw new DispatchError('Sign-in is unavailable.',503)
+  const token=/^Bearer (\S+)$/i.exec(header)?.[1]
+  if(!token || token.length>8192) throw new DispatchError('Sign in again.',401)
+  const {initializeApp,getApps}=await import('firebase-admin/app')
+  const {getAuth}=await import('firebase-admin/auth')
+  const app=getApps()[0] || initializeApp({projectId})
+  const claims=await getAuth(app).verifyIdToken(token).catch(()=>null)
+  if(!claims?.email_verified || claims.firebase?.sign_in_provider!=='google.com')
+    throw new DispatchError('Sign in again with Google.',401)
+  const drivers=JSON.parse(process.env.APPROVED_DRIVERS || '{}')
+  const plate=Object.hasOwn(drivers,claims.uid)?drivers[claims.uid]:null
+  const name=String(claims.name||'Rider').replace(/[<>\p{Cc}]/gu,'').trim().slice(0,45)||'Rider'
+  return {name,plate,account:createHash('sha256').update(projectId+':'+claims.uid).digest('hex')}
+}
+
+export function createHandler(loadStore, local=false) {
   return async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'private, no-store')
@@ -42,14 +60,15 @@ export function createHandler(loadStore) {
         res.setHeader('Allow', 'GET, POST')
         throw new DispatchError('Use GET or POST.', 405)
       }
-      const token = bearer.exec(req.headers.authorization ?? '')?.[1]
-      if (!token) throw new DispatchError('Missing or invalid session.', 401)
-      // The random browser session is a bearer credential. Store and join only its digest.
-      const account = createHash('sha256').update(token.toLowerCase()).digest('hex')
+      const header=req.headers.authorization ?? ''
+      const identity=local ? undefined : await googleIdentity(header)
+      const token=bearer.exec(header)?.[1]
+      if(!identity && !token) throw new DispatchError('Missing or invalid session.',401)
+      const account=identity?.account ?? createHash('sha256').update(token.toLowerCase()).digest('hex')
       const body = req.method === 'POST' ? await readBody(req) : undefined
-      const result = await dispatch(await loadStore(), account, body)
+      const result = await dispatch(await loadStore(), account, body, identity)
       res.statusCode = 200
-      res.end(JSON.stringify(result))
+      res.end(JSON.stringify({...result,now:Date.now()}))
     } catch (error) {
       const expected = error instanceof DispatchError
       if (!expected) console.error('Dispatch unavailable', error.name, error.code)

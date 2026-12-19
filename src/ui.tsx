@@ -1,4 +1,5 @@
 import {ArrowLeft, ArrowRight, House, Clock3, Settings, Star} from 'lucide-react'
+import {auth} from './Auth'
 import {AutoIcon} from './Icons'
 import type {Place,State} from './types'
 import RouteMap from './RouteMap'
@@ -18,7 +19,7 @@ export function Header({driver,name}:{driver:boolean;name:string}){
 }
 export function Avatar({name}:{name:string}){
   return <button className="avatar" onClick={()=>go('settings')} aria-label="Rider profile">
-    {name==='Alex'?<img src="/alex.webp" alt=""/>:name.split(' ').slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()}
+    {!auth&&name==='Alex'?<img src="/alex.webp" alt=""/>:name.split(' ').slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase()}
   </button>
 }
 export function Back({onClick}:{onClick:()=>void}){
@@ -62,7 +63,7 @@ export function Home({state,suggestion,choose}:{state:State;suggestion:Pair;choo
     </section>
     <div className="home-tools">
       <button className="book" onClick={book}>
-        <span>{active?'View your ride':'Share an auto'}<small>{active?active.status==='requested'?'Finding a driver':active.status==='started'?'On the way to '+to.name:'Your auto is on the way':'One route. Shared seats.'}</small></span>
+        <span>{active?'View your ride':'Share an auto'}<small>{active?active.status==='requested'?'Finding a driver':active.status==='started'?'On the way to '+to.name:active.departure?active.departure.filled+' of '+active.departure.capacity+' seats filled':'Your auto is on the way':'One route. Shared seats.'}</small></span>
         <i><ArrowRight size={25} strokeWidth={2.5}/></i>
       </button>
       <Summary state={state}/>
