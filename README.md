@@ -30,6 +30,13 @@ Save Home and Office in Settings. The home screen uses Pune time, weekday or wee
 
 The API [verifies Firebase ID tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens) against Google's public signing keys for the configured project and requires a verified Google identity. It derives the account from the Firebase UID. No service account key is required for this token check. For public Google sign-in, the Google Auth Platform audience (OAuth consent screen) must be published, not left in Testing mode with only test users. Sign out in Settings. Driver GPS is optional, needs HTTPS or localhost and expires after 45 seconds without updates.
 
+### Production setup
+
+- Deployment: https://autoshare-two.vercel.app (Vercel project `autoshare`). Pushes to `main` deploy to production.
+- Database: the Vercel Prisma Postgres resource `autoshare-db` is connected to Production, Preview and Development. It sets `DATABASE_URL` (direct) and `DATABASE_URL_POOLED`; the API prefers `DATABASE_URL_POOLED`. The first API request creates the tables.
+- Google sign-in: Firebase project `autoshare-pune-2026`. Authorized domains include `autoshare-two.vercel.app`, the stable team and git aliases, and `localhost`. Add any new custom domain in Firebase Authentication → Settings → Authorized domains. Publish the app in Google Auth Platform → Audience ("In production"); while it is in Testing mode only listed test users can sign in.
+- Drivers: `APPROVED_DRIVERS` starts as `{}`, so riders can sign in but nobody can go online as a driver. To approve a driver, ask them to sign in once, copy their UID from Firebase Authentication → Users, and set `APPROVED_DRIVERS` in Vercel to `{"<uid>":"MH 12 AB 1234"}`. The driver must enter that same plate. Redeploy after changing environment variables.
+
 ## Fares and availability
 
 The capacity is three. A scheduled auto charges the shared base fare per passenger plus ₹1 for each seat already taken before the booking. If the base is ₹32, three vacant seats cost ₹32 each, two cost ₹33 each and the final seat costs ₹34. Everyone on a single reservation gets the same unit price. The API checks the selected total and capacity in one transaction. A price change requires a new confirmation. Existing bookings keep their price. Cancellations restore seats until the deadline.
@@ -40,6 +47,6 @@ On-demand shared rides use the base fare because no auto has been assigned at bo
 
 ## Verification
 
-Run `npm test` and `npm run build`. To exercise PostgreSQL, set `AUTOSHARE_TEST_DATABASE_URL` to a test database with permission to create temporary schemas. The tests default to isolated SQLite. A real Google popup and hosted deployment require the configuration above.
+Run `npm test` and `npm run build`. To exercise PostgreSQL, set `AUTOSHARE_TEST_DATABASE_URL` to a test database with permission to create temporary schemas and a connection that accepts the `search_path` startup parameter; use an unpooled/direct connection (for Prisma Postgres use `DATABASE_URL`, not `DATABASE_URL_POOLED`). The tests default to isolated SQLite. A real Google popup and hosted deployment require the configuration above.
 
 Road data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. See [assets and map updates](docs/ASSETS.md) for routing limitations, fonts and artwork.
