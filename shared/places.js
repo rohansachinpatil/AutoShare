@@ -1,0 +1,27 @@
+// Pilot meeting points in Pune. Coordinates are approximate, WGS84.
+export const places = [
+  { id: 'deccan', name: 'Deccan Gymkhana', lat: 18.51668, lng: 73.84144 },
+  { id: 'station', name: 'Pune Station', lat: 18.52810, lng: 73.87427 },
+  { id: 'airport', name: 'Pune Airport', lat: 18.57819, lng: 73.90774 },
+  { id: 'shivaji', name: 'Shivajinagar', lat: 18.53108, lng: 73.85035 },
+  { id: 'swargate', name: 'Swargate', lat: 18.50163, lng: 73.85852 },
+  { id: 'wada', name: 'Shaniwar Wada', lat: 18.51984, lng: 73.85529 },
+  { id: 'fc', name: 'Fergusson College', lat: 18.52424, lng: 73.84120 },
+  { id: 'koregaon', name: 'Koregaon Park', lat: 18.53636, lng: 73.89322 },
+  { id: 'viman', name: 'Viman Nagar', lat: 18.56741, lng: 73.91413 },
+  { id: 'phoenix', name: 'Phoenix Marketcity', lat: 18.56226, lng: 73.91680 },
+  { id: 'kalyani', name: 'Kalyani Nagar', lat: 18.54661, lng: 73.90350 },
+  { id: 'bund', name: 'Bund Garden', lat: 18.54085, lng: 73.88460 },
+  { id: 'camp', name: 'MG Road, Camp', lat: 18.51441, lng: 73.87918 },
+  { id: 'ks', name: 'Kothrud Stand', lat: 18.50179, lng: 73.81471 },
+  { id: 'vanaz', name: 'Vanaz Metro', lat: 18.50799, lng: 73.79815 },
+  { id: 'nal', name: 'Nal Stop', lat: 18.50878, lng: 73.83213 },
+  { id: 'univ', name: 'University Circle', lat: 18.54234, lng: 73.82873 },
+  { id: 'aundh', name: 'Aundh, Parihar Chowk', lat: 18.55924, lng: 73.80772 },
+  { id: 'baner', name: 'Baner Gaon', lat: 18.55968, lng: 73.78674 },
+  { id: 'mandai', name: 'Mandai', lat: 18.51099, lng: 73.85644 },
+  { id: 'saras', name: 'Saras Baug', lat: 18.50107, lng: 73.85324 },
+  { id: 'market', name: 'Market Yard', lat: 18.48945, lng: 73.86637 },
+  { id: 'puneok', name: 'Aga Khan Palace', lat: 18.55192, lng: 73.90120 },
+  { id: 'magar', name: 'Seasons Mall', lat: 18.51900, lng: 73.93120 }
+]

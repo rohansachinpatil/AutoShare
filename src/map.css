@@ -1,0 +1,18 @@
+.roads{position:absolute;inset:0;overflow:hidden;background:#101012;color:#fff;container-type:size;isolation:isolate;--pin:clamp(29px,8.5cqw,56px)}
+.roads canvas{position:absolute;inset:0;width:100%;height:100%}
+.roads:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#0003);z-index:0}
+.map-name,.map-dot,.map-pin,.map-driver{position:absolute;pointer-events:none;z-index:1}
+.map-name{font-size:clamp(10px,2.95cqw,17px);line-height:1.1;letter-spacing:-.025em;transform:translate(-50%,calc(-100% - clamp(10px,2.7cqw,18px)));text-shadow:0 1px 3px #000,0 0 6px #000,0 0 10px #000;white-space:nowrap;font-weight:470}
+.map-name[data-below]{transform:translate(-50%,12px)}
+.map-dot{width:clamp(6px,1.5cqw,11px);aspect-ratio:1;background:white;border-radius:100%;transform:translate(-50%,-50%)}
+.map-dot.finish{background:var(--lime)}
+.map-pin{width:var(--pin);height:var(--pin);margin-top:calc(-1.08 * var(--pin));border-radius:50% 50% 0 50%;background:var(--lime);transform:translate(-50%,-50%) rotate(45deg)}
+.map-pin:after{content:"";position:absolute;inset:31%;border-radius:100%;background:#101012}
+.destination{color:var(--lime);transform:translate(-50%,calc(-100% - 1.8 * var(--pin)))}
+.map-driver{width:40px;height:40px;display:grid;place-items:center;background:#fff;color:#000;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 6px #c6ff2936}
+.map-credit{color:#a1a1a4;font-size:clamp(9px,2.2cqw,11px);text-decoration:none;position:absolute;bottom:5%;left:9%;z-index:1;letter-spacing:0}
+.map-credit:hover{text-decoration:underline}
+.expand{position:absolute;top:30px;right:30px;border-radius:50%;background:#ffffff18;color:#fff;display:grid;place-items:center;width:48px;height:48px;backdrop-filter:blur(10px)}
+.full-map{width:100vw;max-width:none;max-height:none;height:100dvh;padding:0;border:none;background:black;overflow:hidden}
+@container (height < 235px){.map-pin,.destination{--pin:23px}.map-credit{bottom:4%}}
+@media(max-width:899px){.expand{top:16px;right:16px;width:42px;height:42px}}
