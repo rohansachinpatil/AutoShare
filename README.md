@@ -1,4 +1,4 @@
-# AutoShare
+# AutoShare — Pune Auto-Ride Matching
 
 AutoShare matches passengers and auto drivers between 24 Pune stops. Drivers can publish a departure with a pickup stand, accept pickup requests, share location during an active trip and record cash fares. Riders can also request a private auto.
 
