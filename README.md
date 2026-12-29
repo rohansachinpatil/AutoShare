@@ -2,6 +2,8 @@
 
 AutoShare matches passengers and auto drivers between 24 Pune stops. Drivers can publish a departure with a pickup stand, accept pickup requests, share location during an active trip and record cash fares. Riders can also request a private auto.
 
+**[Open the live AutoShare app](https://autoshare-two.vercel.app)**
+
 ## Local preview
 
 Use Node 24.12 or newer within the Node 24 release line. Run these commands in the repository root.
